@@ -34,6 +34,7 @@ Antes de planificar o escribir código, consulta siempre las fuentes de verdad d
 ## 4. Reglas de Arquitectura, Seguridad y Negocio
 * **Idioma:** Toda la interfaz de usuario, mensajes de error, validaciones de Zod y etiquetas visibles deben estar en **español**.
 * **Manejo de errores en Backend:** Los servicios lanzan clases de error personalizadas desde `Backend/src/errors/` y el `error.middleware.ts` centraliza la respuesta JSON. Los controladores no deben contener lógica de negocio ni consultas directas a Prisma.
+* **Sin `try/catch` en controladores ni servicios:** Aprovechar el manejo nativo de errores `async` de Express 5. Queda prohibido envolver controladores o servicios en bloques `try/catch`; los servicios solo lanzan errores personalizados de `Backend/src/errors/` y todo (incluidos errores de Zod y códigos de Prisma como `P2002` o `P2025`) se captura y formatea únicamente en `error.middleware.ts`.
 * **Seguridad dinámica (RBAC):**
   * Contraseñas encriptadas con `bcrypt` y sesiones con `jsonwebtoken` (JWT).
   * Roles y permisos son 100% dinámicos (CRUD en BD). Nunca quemar nombres de roles en el código para bloquear pantallas o endpoints; validar siempre por **clave de permiso** (`rbac.middleware.ts` en Backend y `ProtectedRoute` / `usePermiso` en Frontend).

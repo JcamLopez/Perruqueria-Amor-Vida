@@ -1,0 +1,61 @@
+# Dependencias
+node_modules/
+Backend/node_modules/
+Frontend/node_modules/
+
+# Variables de entorno (NUNCA subir contraseñas, JWT_SECRET ni DATABASE_URL)
+.env
+.env.*
+Backend/.env
+Backend/.env.*
+Frontend/.env
+Frontend/.env.*
+!.env.example
+!Backend/.env.example
+!Frontend/.env.example
+!Backend/.env.test.example
+
+# Builds y compilaciones
+dist/
+build/
+Backend/dist/
+Frontend/dist/
+*.tsbuildinfo
+
+# Archivos subidos por usuarios (consentimientos privados e imágenes locales)
+Backend/uploads/*
+!Backend/uploads/.gitkeep
+!Backend/uploads/publico/
+Backend/uploads/publico/*
+!Backend/uploads/publico/.gitkeep
+!Backend/uploads/privado/
+Backend/uploads/privado/*
+!Backend/uploads/privado/.gitkeep
+
+!Backend/uploads/publico/catalogo/
+Backend/uploads/publico/catalogo/*
+!Backend/uploads/publico/catalogo/.gitkeep
+!Backend/uploads/privado/consentimientos/
+Backend/uploads/privado/consentimientos/*
+!Backend/uploads/privado/consentimientos/.gitkeep
+
+# Pruebas y cobertura (Vitest)
+coverage/
+Backend/coverage/
+Frontend/coverage/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Editores y Sistema Operativo
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+
+# Configuración local de Claude Code (opcional si guardas permisos locales)
+.claude/settings.local.json

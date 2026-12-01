@@ -1,0 +1,419 @@
+// Fuente de verdad del esquema de datos (traducido desde BD.md).
+// Nombres de tablas y columnas se mantienen en snake_case mediante @@map / @map.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum Especie {
+  PERRO
+  GATO
+}
+
+enum TemperamentoMascota {
+  DOCIL
+  NERVIOSO
+  BRAVO
+}
+
+enum TipoDescuento {
+  PORCENTAJE
+  PRECIO_FIJO
+  DOS_POR_UNO
+}
+
+enum AplicaA {
+  SERVICIO
+  PAQUETE
+  PRODUCTO
+  GENERAL
+}
+
+enum TipoItemOrden {
+  SERVICIO
+  PAQUETE
+}
+
+enum EstadoOrden {
+  PENDIENTE
+  EN_PROCESO
+  FINALIZADO
+  CANCELADO
+}
+
+enum TipoItemVenta {
+  SERVICIO
+  PAQUETE
+  PRODUCTO
+}
+
+enum MetodoPago {
+  EFECTIVO
+  TRANSFERENCIA
+  TARJETA
+  OTRO
+}
+
+enum TipoMetaFidelizacion {
+  MONTO
+  CANTIDAD_COMPRAS
+}
+
+enum Periodicidad {
+  DIA
+  SEMANA
+  MES
+  ANIO
+  RANGO
+  HISTORICO
+}
+
+enum AlcanceFidelizacion {
+  TODO
+  SERVICIOS
+  PRODUCTOS
+}
+
+// ---------------------------------------------------------------------------
+// 1. Seguridad dinámica (usuarios, roles y permisos)
+// ---------------------------------------------------------------------------
+
+model Rol {
+  id            Int          @id @default(autoincrement())
+  nombre        String       @unique @db.VarChar(80)
+  descripcion   String?      @db.VarChar(255)
+  esSistema     Boolean      @default(false) @map("es_sistema")
+  activo        Boolean      @default(true)
+  creadoEn      DateTime     @default(now()) @map("creado_en")
+  actualizadoEn DateTime     @updatedAt @map("actualizado_en")
+
+  permisos      RolPermiso[]
+  usuarios      Usuario[]
+
+  @@map("roles")
+}
+
+model Permiso {
+  id          Int          @id @default(autoincrement())
+  clave       String       @unique @db.VarChar(80)
+  modulo      String       @db.VarChar(60)
+  descripcion String       @db.VarChar(255)
+
+  roles       RolPermiso[]
+
+  @@map("permisos")
+}
+
+model RolPermiso {
+  rolId     Int     @map("rol_id")
+  permisoId Int     @map("permiso_id")
+
+  rol       Rol     @relation(fields: [rolId], references: [id], onDelete: Cascade)
+  permiso   Permiso @relation(fields: [permisoId], references: [id], onDelete: Cascade)
+
+  @@id([rolId, permisoId])
+  @@map("rol_permisos")
+}
+
+model Usuario {
+  id             Int       @id @default(autoincrement())
+  nombreCompleto String    @map("nombre_completo") @db.VarChar(120)
+  correo         String    @unique @db.VarChar(120)
+  passwordHash   String    @map("password_hash") @db.VarChar(255)
+  rolId          Int       @map("rol_id")
+  activo         Boolean   @default(true)
+  creadoEn       DateTime  @default(now()) @map("creado_en")
+  actualizadoEn  DateTime  @updatedAt @map("actualizado_en")
+
+  rol            Rol       @relation(fields: [rolId], references: [id])
+  ordenes        OrdenServicio[]
+  ventas         Venta[]
+  redenciones    RedencionFidelizacion[]
+
+  @@map("usuarios")
+}
+
+// ---------------------------------------------------------------------------
+// 2. Propietarios y mascotas
+// ---------------------------------------------------------------------------
+
+model Propietario {
+  id             Int       @id @default(autoincrement())
+  documento      String    @unique @db.VarChar(40)
+  nombreCompleto String    @map("nombre_completo") @db.VarChar(120)
+  telefono       String    @db.VarChar(30)
+  correo         String?   @db.VarChar(120)
+  direccion      String?   @db.VarChar(200)
+  activo         Boolean   @default(true)
+  creadoEn       DateTime  @default(now()) @map("creado_en")
+  actualizadoEn  DateTime  @updatedAt @map("actualizado_en")
+
+  mascotas       Mascota[]
+  ventas         Venta[]
+  redenciones    RedencionFidelizacion[]
+
+  @@map("propietarios")
+}
+
+model Mascota {
+  id                  Int                  @id @default(autoincrement())
+  propietarioId       Int                  @map("propietario_id")
+  nombre              String               @db.VarChar(80)
+  especie             Especie
+  raza                String?              @db.VarChar(80)
+  fechaNacimiento     DateTime?            @map("fecha_nacimiento") @db.Date
+  edadManual          String?              @map("edad_manual") @db.VarChar(50)
+  temperamento        TemperamentoMascota  @default(DOCIL)
+  esBravo             Boolean              @default(false) @map("es_bravo")
+  descripcion         String?              @db.Text
+  consentimientoRuta  String?              @map("consentimiento_ruta") @db.VarChar(255)
+  consentimientoFecha DateTime?            @map("consentimiento_fecha")
+  activo              Boolean              @default(true)
+  creadoEn            DateTime             @default(now()) @map("creado_en")
+  actualizadoEn       DateTime             @updatedAt @map("actualizado_en")
+
+  propietario         Propietario          @relation(fields: [propietarioId], references: [id])
+  ordenes             OrdenServicio[]
+  ventaDetalles       VentaDetalle[]
+
+  @@map("mascotas")
+}
+
+// ---------------------------------------------------------------------------
+// 3. Servicios, paquetes y promociones
+// ---------------------------------------------------------------------------
+
+model Servicio {
+  id             Int               @id @default(autoincrement())
+  nombre         String            @db.VarChar(100)
+  descripcion    String?           @db.Text
+  precio         Decimal           @db.Decimal(12, 2)
+  imagenUrl      String?           @map("imagen_url") @db.VarChar(255)
+  visiblePublico Boolean           @default(true) @map("visible_publico")
+  activo         Boolean           @default(true)
+
+  paquetes       PaqueteServicio[]
+
+  @@map("servicios")
+}
+
+model Paquete {
+  id             Int               @id @default(autoincrement())
+  nombre         String            @db.VarChar(100)
+  descripcion    String?           @db.Text
+  precio         Decimal           @db.Decimal(12, 2)
+  imagenUrl      String?           @map("imagen_url") @db.VarChar(255)
+  visiblePublico Boolean           @default(true) @map("visible_publico")
+  activo         Boolean           @default(true)
+
+  servicios      PaqueteServicio[]
+
+  @@map("paquetes")
+}
+
+model PaqueteServicio {
+  paqueteId  Int      @map("paquete_id")
+  servicioId Int      @map("servicio_id")
+
+  paquete    Paquete  @relation(fields: [paqueteId], references: [id], onDelete: Cascade)
+  servicio   Servicio @relation(fields: [servicioId], references: [id])
+
+  @@id([paqueteId, servicioId])
+  @@map("paquete_servicios")
+}
+
+model Promocion {
+  id             Int           @id @default(autoincrement())
+  nombre         String        @db.VarChar(120)
+  descripcion    String?       @db.Text
+  tipoDescuento  TipoDescuento @map("tipo_descuento")
+  valor          Decimal       @db.Decimal(12, 2)
+  aplicaA        AplicaA       @map("aplica_a")
+  // Referencia polimórfica (servicio, paquete o producto según aplica_a); sin FK en BD.
+  referenciaId   Int?          @map("referencia_id")
+  fechaInicio    DateTime?     @map("fecha_inicio")
+  fechaFin       DateTime?     @map("fecha_fin")
+  visiblePublico Boolean       @default(true) @map("visible_publico")
+  activo         Boolean       @default(true)
+
+  @@map("promociones")
+}
+
+// ---------------------------------------------------------------------------
+// 4. Inventario y productos
+// ---------------------------------------------------------------------------
+
+model CategoriaProducto {
+  id        Int        @id @default(autoincrement())
+  nombre    String     @unique @db.VarChar(80)
+  activo    Boolean    @default(true)
+
+  productos Producto[]
+
+  @@map("categorias_productos")
+}
+
+model Producto {
+  id              Int               @id @default(autoincrement())
+  categoriaId     Int               @map("categoria_id")
+  nombre          String            @db.VarChar(120)
+  descripcion     String?           @db.Text
+  precioVenta     Decimal           @map("precio_venta") @db.Decimal(12, 2)
+  stockActual     Int               @default(0) @map("stock_actual")
+  stockMinimo     Int               @default(5) @map("stock_minimo")
+  fechaVencimiento DateTime?        @map("fecha_vencimiento") @db.Date
+  imagenUrl       String?           @map("imagen_url") @db.VarChar(255)
+  visiblePublico  Boolean           @default(true) @map("visible_publico")
+  activo          Boolean           @default(true)
+
+  categoria       CategoriaProducto @relation(fields: [categoriaId], references: [id])
+
+  @@map("productos")
+}
+
+// ---------------------------------------------------------------------------
+// 5. Órdenes de servicio y ventas unificadas
+// ---------------------------------------------------------------------------
+
+model OrdenServicio {
+  id            Int             @id @default(autoincrement())
+  mascotaId     Int             @map("mascota_id")
+  usuarioId     Int             @map("usuario_id")
+  fechaAtencion DateTime        @default(now()) @map("fecha_atencion")
+  estado        EstadoOrden     @default(PENDIENTE)
+  observaciones String?         @db.Text
+  // Se vincula cuando se cobra la orden.
+  ventaId       Int?            @map("venta_id")
+
+  mascota       Mascota         @relation(fields: [mascotaId], references: [id])
+  usuario       Usuario         @relation(fields: [usuarioId], references: [id])
+  venta         Venta?          @relation(fields: [ventaId], references: [id])
+  detalles      OrdenDetalle[]
+
+  @@map("ordenes_servicio")
+}
+
+model OrdenDetalle {
+  id              Int            @id @default(autoincrement())
+  ordenId         Int            @map("orden_id")
+  tipoItem        TipoItemOrden  @map("tipo_item")
+  // Referencia polimórfica (servicio o paquete según tipo_item); sin FK en BD.
+  referenciaId    Int            @map("referencia_id")
+  descripcion     String         @db.VarChar(150)
+  precioAplicado  Decimal        @map("precio_aplicado") @db.Decimal(12, 2)
+
+  orden           OrdenServicio  @relation(fields: [ordenId], references: [id], onDelete: Cascade)
+
+  @@map("orden_detalles")
+}
+
+model Venta {
+  id             Int           @id @default(autoincrement())
+  // NULL = "Cliente mostrador".
+  propietarioId  Int?          @map("propietario_id")
+  usuarioId      Int           @map("usuario_id")
+  fechaVenta     DateTime      @default(now()) @map("fecha_venta")
+  subtotal       Decimal       @db.Decimal(12, 2)
+  descuentoTotal Decimal       @default(0) @map("descuento_total") @db.Decimal(12, 2)
+  total          Decimal       @db.Decimal(12, 2)
+  metodoPago     MetodoPago    @map("metodo_pago")
+  notas          String?       @db.Text
+
+  propietario    Propietario?  @relation(fields: [propietarioId], references: [id])
+  usuario        Usuario       @relation(fields: [usuarioId], references: [id])
+  detalles       VentaDetalle[]
+  ordenes        OrdenServicio[]
+
+  @@map("ventas")
+}
+
+// Congela precios y descripciones históricas.
+model VentaDetalle {
+  id                  Int           @id @default(autoincrement())
+  ventaId             Int           @map("venta_id")
+  tipoItem            TipoItemVenta @map("tipo_item")
+  // Referencia polimórfica (servicio, paquete o producto según tipo_item); sin FK en BD.
+  referenciaId        Int           @map("referencia_id")
+  mascotaId           Int?          @map("mascota_id")
+  descripcionHistorica String       @map("descripcion_historica") @db.VarChar(150)
+  cantidad            Int
+  precioUnitario      Decimal       @map("precio_unitario") @db.Decimal(12, 2)
+  descuentoAplicado   Decimal       @default(0) @map("descuento_aplicado") @db.Decimal(12, 2)
+  subtotal            Decimal       @db.Decimal(12, 2)
+
+  venta               Venta         @relation(fields: [ventaId], references: [id], onDelete: Cascade)
+  mascota             Mascota?      @relation(fields: [mascotaId], references: [id])
+
+  @@map("venta_detalles")
+}
+
+// ---------------------------------------------------------------------------
+// 6. Motor dinámico de fidelización
+// ---------------------------------------------------------------------------
+
+model CampanaFidelizacion {
+  id                    Int                  @id @default(autoincrement())
+  titulo                String               @db.VarChar(150)
+  descripcion           String               @db.Text
+  tipoMeta              TipoMetaFidelizacion @map("tipo_meta")
+  valorMeta             Decimal              @map("valor_meta") @db.Decimal(12, 2)
+  periodicidad          Periodicidad
+  fechaInicio           DateTime?            @map("fecha_inicio") @db.Date
+  fechaFin              DateTime?            @map("fecha_fin") @db.Date
+  alcance               AlcanceFidelizacion  @default(TODO)
+  recompensaDescripcion String               @map("recompensa_descripcion") @db.VarChar(255)
+  visiblePublico        Boolean              @default(true) @map("visible_publico")
+  activo                Boolean              @default(true)
+  creadoEn              DateTime             @default(now()) @map("creado_en")
+
+  redenciones           RedencionFidelizacion[]
+
+  @@map("campanas_fidelizacion")
+}
+
+model RedencionFidelizacion {
+  id             Int                 @id @default(autoincrement())
+  campanaId      Int                 @map("campana_id")
+  propietarioId  Int                 @map("propietario_id")
+  // Ej.: '2026-12-01', '2026-W49', '2026-12', '2026', 'RANGO', 'CICLO-1'
+  periodoClave   String              @map("periodo_clave") @db.VarChar(40)
+  entregadoPorId Int                 @map("entregado_por_id")
+  fechaRedencion DateTime            @default(now()) @map("fecha_redencion")
+
+  campana        CampanaFidelizacion @relation(fields: [campanaId], references: [id])
+  propietario    Propietario         @relation(fields: [propietarioId], references: [id])
+  entregadoPor   Usuario             @relation(fields: [entregadoPorId], references: [id])
+
+  @@unique([campanaId, propietarioId, periodoClave])
+  @@map("redenciones_fidelizacion")
+}
+
+// ---------------------------------------------------------------------------
+// 7. Configuración pública del negocio (vitrina y SEO local)
+// Registro único: la unicidad se garantiza en seed/servicio, no en BD.
+// ---------------------------------------------------------------------------
+
+model ConfiguracionNegocio {
+  id             Int       @id @default(autoincrement())
+  nombreComercial String   @map("nombre_comercial") @db.VarChar(120)
+  descripcionSeo String?   @map("descripcion_seo") @db.Text
+  direccion      String?   @db.VarChar(200)
+  ciudad         String?   @db.VarChar(100)
+  barrio         String?   @db.VarChar(100)
+  telefono       String?   @db.VarChar(30)
+  whatsapp       String?   @db.VarChar(30)
+  horarios       String?   @db.VarChar(255)
+  urlGoogleMaps  String?   @map("url_google_maps") @db.VarChar(255)
+  actualizadoEn  DateTime  @updatedAt @map("actualizado_en")
+
+  @@map("configuracion_negocio")
+}
