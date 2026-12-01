@@ -1,0 +1,160 @@
+# ARQUITECTURA — Perruquería Amor y Vida
+**Versión:** 1.2  
+**Proyecto:** Perruquería Amor y Vida  
+**Patrón:** Monorepo Full-Stack (`Backend` + `Frontend`) conectado a una única base de datos MySQL.  
+**Regla obligatoria de módulos:** **100% ES Modules (`"type": "module"`)** en todo el monorepo. Queda estrictamente prohibido el uso de `require()`, `module.exports` o sintaxis CommonJS.
+
+---
+
+## 1. Stack Tecnológico
+
+### Monorepo y Base
+* **Gestor de workspaces:** `npm workspaces` (`"workspaces": ["Backend", "Frontend"]` en el `package.json` raíz).
+* **Lenguaje:** TypeScript (modo estricto) en `Backend` y `Frontend`.
+
+### Backend (`Backend/`)
+* **Runtime y Framework:** Node.js (v20+) + `express` (ESM puro).
+* **ORM y Base de Datos:** `"prisma": "^6.19.3"` + `@prisma/client` (`^6.19.3`) conectado a **MySQL 8+**.
+* **Validación:** `zod` (esquemas en `Backend/src/schemas`).
+* **Seguridad y Autenticación:** `bcrypt`, `jsonwebtoken` (JWT), `helmet`, `cors`, `express-rate-limit`.
+* **Carga de archivos:** `multer` (consentimientos informados en carpeta privada e imágenes de catálogo en carpeta pública).
+* **Ejecución en desarrollo:** `tsx` (soporte nativo para TypeScript + ESM).
+* **Pruebas:** `vitest` + `supertest`.
+
+### Frontend (`Frontend/`)
+* **Librería UI y Bundler:** `react` + `vite` (TypeScript ESM).
+* **Enrutamiento:** `react-router-dom` (rutas públicas + rutas privadas protegidas por permisos en `Frontend/src/routes`).
+* **Estilos y Utilidades:** `tailwindcss`, `tailwind-merge`, `clsx` (helper `cn()` en `Frontend/src/utils`) e iconos `lucide-react`.
+* **Validación y Formularios:** `zod` (esquemas en `Frontend/src/schemas`) + `react-hook-form` + `@hookform/resolvers`.
+* **Peticiones y Estado de Servidor:** `axios` (servicios en `Frontend/src/services`) + `@tanstack/react-query`.
+* **Gráficos del Dashboard:** `recharts`.
+
+---
+
+## 2. Estructura del Monorepo
+
+```text
+perruqueria-amor-y-vida/
+├── package.json                        # Workspaces: ["Backend", "Frontend"] y scripts globales (dev, build, typecheck, test)
+├── PRD.md
+├── ARQUITECTURA.md
+├── BD.md                               # Temporal: se elimina al migrar Backend/prisma/schema.prisma
+├── CLAUDE.md
+├── Backend/
+│   ├── prisma/
+│   │   ├── schema.prisma               # Fuente de verdad del esquema MySQL (Prisma ^6.19.3)
+│   │   ├── migrations/
+│   │   └── seed.ts                     # Semillas: permisos, roles base, admin, servicios, categorías y config negocio
+│   ├── uploads/
+│   │   ├── publico/catalogo/           # Imágenes visibles en la vitrina pública
+│   │   └── privado/consentimientos/    # PDFs/fotos privados (NUNCA servidos estáticamente)
+│   ├── tests/                          # Pruebas automatizadas con Vitest + Supertest
+│   ├── src/
+│   │   ├── config/                     # env.ts (Zod), prisma.ts, multer.ts, cors.ts
+│   │   ├── controllers/                # Controladores HTTP por dominio
+│   │   ├── errors/                     # Clases de error personalizadas (AppError, NotFoundError, UnauthorizedError, etc.)
+│   │   ├── middlewares/                # auth.middleware.ts (JWT), rbac.middleware.ts, validate.middleware.ts, error.middleware.ts
+│   │   ├── routes/                     # Rutas Express (index.ts + un archivo por módulo + publico.routes.ts)
+│   │   ├── schemas/                    # Esquemas Zod de validación de entrada (body, params, query) por módulo
+│   │   ├── services/                   # Lógica de negocio, transacciones Prisma y motor de fidelización
+│   │   ├── types/                      # Tipos e interfaces TypeScript (Request extendido con usuario/permisos, DTOs)
+│   │   ├── utils/                      # Helpers (jwt.ts, hash.ts con bcrypt, fechas de periodos de fidelización, respuestas)
+│   │   ├── app.ts                      # Configuración de Express, middlewares globales y montaje de rutas
+│   │   └── server.ts                   # Arranque del servidor HTTP y manejo de cierre limpio
+│   ├── .env
+│   ├── .env.test                       # Variables y DATABASE_URL aislada para pruebas
+│   ├── vitest.config.ts                # Configuración de Vitest (ESM + TypeScript)
+│   ├── package.json                    # "type": "module", "prisma": "^6.19.3"
+│   └── tsconfig.json
+└── Frontend/
+    ├── public/                         # Recursos estáticos (logo, favicon, robots.txt)
+    ├── src/
+    │   ├── components/                 # Componentes UI reutilizables (Button, Input, Modal, Table, BadgeBravo, SeoHead, etc.)
+    │   ├── config/                     # env.ts (URL de API), constantes de permisos y configuración global
+    │   ├── context/                    # AuthContext.tsx (usuario autenticado, JWT y lista de permisos activos)
+    │   ├── features/                   # Componentes y lógica específica agrupada por módulo de negocio
+    │   │   ├── auth/
+    │   │   ├── dashboard/
+    │   │   ├── propietarios/
+    │   │   ├── mascotas/
+    │   │   ├── servicios/
+    │   │   ├── paquetes/
+    │   │   ├── promociones/
+    │   │   ├── ordenes/
+    │   │   ├── inventario/
+    │   │   ├── ventas/
+    │   │   ├── fidelizacion/
+    │   │   ├── usuarios/
+    │   │   ├── roles/
+    │   │   ├── configuracion/          # Datos públicos del negocio para vitrina y SEO local
+    │   │   └── publico/
+    │   ├── hooks/                      # Custom hooks (useAuth, usePermiso, useDebounce, hooks de React Query por módulo)
+    │   ├── layouts/                    # PublicLayout.tsx (navbar/footer vitrina) y PanelLayout.tsx (sidebar/menú móvil por permisos)
+    │   ├── pages/                      # Vistas de alto nivel (públicas, login y panel administrativo)
+    │   ├── routes/                     # AppRouter.tsx, ProtectedRoute.tsx (valida JWT y permiso requerido)
+    │   ├── schemas/                    # Esquemas Zod para formularios del frontend
+    │   ├── services/                   # api.ts (instancia Axios + interceptores JWT) y clientes HTTP por módulo
+    │   ├── types/                      # Interfaces y tipos TypeScript de modelos, respuestas API y filtros
+    │   ├── utils/                      # cn.ts (clsx + tailwind-merge), formateo de moneda COP, fechas y helpers
+    │   ├── App.tsx
+    │   ├── index.css                   # Directivas de Tailwind CSS
+    │   └── main.tsx
+    ├── .env
+    ├── package.json                    # "type": "module"
+    └── tsconfig.json
+```
+
+---
+
+## 3. Modelo de Base de Datos (MySQL + Prisma `^6.19.3`)
+* El diseño detallado inicial de las tablas, relaciones y enums se encuentra en **`BD.md`** (incluyendo roles/permisos dinámicos y configuración pública del negocio para SEO local).
+* Una vez creado y migrado `Backend/prisma/schema.prisma`, el archivo `BD.md` se eliminará y **`schema.prisma`** quedará como la única fuente de verdad del esquema de base de datos.
+
+---
+
+## 4. Contrato de API REST (Endpoints Principales)
+
+* **Públicos (sin JWT):**
+  * `GET /api/publico/catalogo` — Servicios, paquetes, promociones vigentes, campañas, datos públicos del negocio y productos con `visible_publico = true` y `activo = true`.
+  * `POST /api/publico/fidelizacion/consultar` — Recibe `{ documento }`, aplica `rate-limit`, retorna únicamente primer nombre y avance/faltante en campañas activas.
+  * `GET /sitemap.xml` — Sitemap dinámico con las rutas públicas indexables para Google.
+* **Autenticación:**
+  * `POST /api/auth/login` — Valida credenciales (`bcrypt`), emite JWT (`jsonwebtoken`) y retorna perfil + lista de permisos del rol.
+  * `GET /api/auth/me` — Verifica sesión actual y devuelve permisos actualizados.
+* **Privados (requieren JWT + `requerirPermiso(...)`):**
+  * `/api/roles` y `/api/permisos` — CRUD dinámico de roles y catálogo de permisos.
+  * `/api/usuarios` — CRUD de usuarios, cambio de rol, activación/desactivación y reseteo de contraseña.
+  * `/api/configuracion-negocio` — Edición de datos públicos del negocio (dirección, ciudad, horarios, WhatsApp, Google Maps y descripción SEO).
+  * `/api/propietarios` — CRUD de clientes por documento e historial de compras/servicios.
+  * `/api/mascotas` — CRUD de mascotas + `POST /api/mascotas/:id/consentimiento` y `GET /api/mascotas/:id/consentimiento` (descarga autenticada).
+  * `/api/servicios`, `/api/paquetes`, `/api/promociones` — CRUD independiente.
+  * `/api/ordenes` — CRUD de órdenes de servicio, cambio de estado y enlace a caja.
+  * `/api/categorias`, `/api/productos` — CRUD independiente y consulta de precios/stock.
+  * `/api/ventas` — Registro atómico (`prisma.$transaction`) de cobros unificados, descuento de stock y detección automática de metas de fidelización alcanzadas. * `/api/fidelizacion` — CRUD de campañas dinámicas + `POST /api/fidelizacion/:id/redimir`. * `/api/dashboard` — Métricas y series temporales filtrables por `dia \vert{} semana \vert{} mes \vert{} anio \vert{} rango`.  ---  ## 5. Reglas Técnicas y de Seguridad 1. **ESM estricto:** Todos los `package.json` llevan `"type": "module"`. En `Backend` y `Frontend` se usan únicamente `import`/`export` (nunca `require` ni `module.exports`). 2. **Manejo centralizado de errores:** Todos los errores de negocio en `Backend/src/services` lanzan clases de `Backend/src/errors/` que son capturadas por `error.middleware.ts` para responder con JSON uniforme. 3. **Transacciones atómicas en ventas:** Toda venta que incluya productos se ejecuta dentro de `prisma.$transaction()` verificando `stock_actual >= cantidad` antes de descontar.
+4. **Permisos en tiempo real:** `rbac.middleware.ts` consulta los permisos vigentes del `rol_id` del usuario autenticado (y valida `usuario.activo === true`), garantizando bloqueo inmediato si se revoca un permiso o se desactiva una cuenta.
+5. **Protección del rol Administrador:** Los endpoints de `roles` y `usuarios` impiden eliminar/desactivar un rol con `es_sistema = true` o dejar el sistema sin al menos un usuario administrador activo.
+6. **Archivos privados seguros:** `express.static` solo expone `Backend/uploads/publico`. Los consentimientos informados viven en `Backend/uploads/privado` y solo se entregan tras validar JWT y permiso de lectura de mascotas, validando tipo MIME (`PDF`, `JPG`, `PNG`) y tamaño máximo (5 MB) en `multer`.
+
+---
+
+## 6. Estrategia de SEO Técnico (Área Pública)
+1. **Metadatos dinámicos por ruta:** Configurar `<title>`, `<meta name="description">`, `<link rel="canonical">` y etiquetas **Open Graph** (`og:title`, `og:description`, `og:image`) en cada vista pública (`/`, `/catalogo`, `/fidelizacion`).
+2. **Datos estructurados JSON-LD (`Schema.org`):** Inyectar un bloque `<script type="application/ld+json">` de tipo `LocalBusiness` / `PetStore` en el área pública con nombre del negocio, dirección, ciudad, teléfono, horarios y catálogo de servicios (`hasOfferCatalog`).
+3. **Control de rastreo (`robots.txt` y `sitemap.xml`):**
+   * `Frontend/public/robots.txt`: Permitir indexación de rutas públicas y bloquear explícitamente `/panel` y `/login` (`Disallow: /panel`, `Disallow: /login`).
+   * Las rutas `/panel/*` y `/login` deben incluir `<meta name="robots" content="noindex, nofollow" />`.
+   * Servir `sitemap.xml` con las URLs públicas activas para Google Search Console.
+4. **HTML semántico y URLs limpias:** Usar etiquetas semánticas (`<header>`, `<main>`, `<section>`, `<article>`, `<footer>`), un único `<h1>` por vista enfocado en búsquedas locales (ej. peluquería canina/felina, baño y cuidado de mascotas en la ciudad), atributos `alt` descriptivos en todas las imágenes y URLs legibles en español.
+5. **Rendimiento e imágenes:** Servir imágenes del catálogo optimizadas (formato `WebP` cuando sea posible) y con carga diferida (`loading="lazy"`).
+
+---
+
+## 7. Estrategia de Pruebas y Verificación
+* **Herramientas:** `vitest` (compatible nativamente con ESM y TypeScript) + `supertest` en `Backend`.
+* **Base de datos de pruebas:** Usar una base de datos MySQL separada (`DATABASE_URL` en `.env.test`) para no alterar datos de desarrollo.
+* **Cobertura prioritaria (Backend):**
+  * Autenticación (`login`, JWT, usuarios inactivos) y middleware RBAC (permisos dinámicos y protección del rol `Administrador`).
+  * Transacciones de ventas y validación/descuento atómico de stock.
+  * Motor de fidelización (cálculo de metas por `DIA`, `SEMANA`, `MES`, `ANIO`, `RANGO`, `HISTORICO` y bloqueo de doble redención).
+  * Privacidad y `rate-limit` del endpoint público `/api/publico/fidelizacion/consultar`.
+* **Integración Continua (CI — Fase final o al subir a GitHub):** Workflow básico de GitHub Actions que ejecute `typecheck` (`tsc --noEmit`) en `Backend` y `Frontend` y las pruebas de `vitest` en cada `push`.
