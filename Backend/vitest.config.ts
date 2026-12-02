@@ -15,5 +15,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],
+    // Todos los archivos comparten la misma BD de pruebas: se ejecutan en serie para evitar interferencias.
+    fileParallelism: false,
   },
 });
