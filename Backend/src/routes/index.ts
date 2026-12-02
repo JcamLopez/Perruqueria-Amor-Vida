@@ -1,7 +1,15 @@
 import { Router } from 'express';
+import { authRouter } from './auth.routes.js';
 import { healthRouter } from './health.routes.js';
+import { permisosRouter } from './permisos.routes.js';
+import { rolesRouter } from './roles.routes.js';
+import { usuariosRouter } from './usuarios.routes.js';
 
 // Todas las rutas de la API se montan bajo /api desde app.ts.
 export const apiRouter = Router();
 
 apiRouter.use(healthRouter);
+apiRouter.use('/auth', authRouter);
+apiRouter.use('/permisos', permisosRouter);
+apiRouter.use('/roles', rolesRouter);
+apiRouter.use('/usuarios', usuariosRouter);
