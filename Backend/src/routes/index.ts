@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import { authRouter } from './auth.routes.js';
 import { healthRouter } from './health.routes.js';
+import { mascotasRouter } from './mascotas.routes.js';
 import { permisosRouter } from './permisos.routes.js';
+import { propietariosRouter } from './propietarios.routes.js';
 import { rolesRouter } from './roles.routes.js';
 import { usuariosRouter } from './usuarios.routes.js';
 
@@ -13,3 +15,5 @@ apiRouter.use('/auth', authRouter);
 apiRouter.use('/permisos', permisosRouter);
 apiRouter.use('/roles', rolesRouter);
 apiRouter.use('/usuarios', usuariosRouter);
+apiRouter.use('/propietarios', propietariosRouter);
+apiRouter.use('/mascotas', mascotasRouter);
