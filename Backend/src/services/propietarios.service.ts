@@ -95,7 +95,7 @@ export async function crearPropietario(datos: CrearPropietarioInput): Promise<Pr
       nombreCompleto: datos.nombreCompleto,
       telefono: datos.telefono,
       correo: datos.correo ?? null,
-      direccion: datos.direccion ?? null,
+      direccion: datos.direccion,
     },
   });
   return mapearPropietario(propietario);
@@ -122,9 +122,22 @@ export async function actualizarPropietario(
   return mapearPropietario(propietario);
 }
 
-// Borrado lógico: las mascotas del propietario conservan su propio estado.
-export async function cambiarEstadoPropietario(id: number, activo: boolean): Promise<PropietarioPublico> {
+// Borrado lógico. Al desactivar, sus mascotas activas se desactivan en la misma transacción;
+// al reactivar, las mascotas no se reactivan solas (se revisan una por una).
+export async function cambiarEstadoPropietario(
+  id: number,
+  activo: boolean,
+): Promise<PropietarioPublico & { mascotasDesactivadas: number }> {
   await obtenerPropietarioEntidad(id);
-  const propietario = await prisma.propietario.update({ where: { id }, data: { activo } });
-  return mapearPropietario(propietario);
+
+  if (activo) {
+    const propietario = await prisma.propietario.update({ where: { id }, data: { activo: true } });
+    return { ...mapearPropietario(propietario), mascotasDesactivadas: 0 };
+  }
+
+  const [mascotas, propietario] = await prisma.$transaction([
+    prisma.mascota.updateMany({ where: { propietarioId: id, activo: true }, data: { activo: false } }),
+    prisma.propietario.update({ where: { id }, data: { activo: false } }),
+  ]);
+  return { ...mapearPropietario(propietario), mascotasDesactivadas: mascotas.count };
 }

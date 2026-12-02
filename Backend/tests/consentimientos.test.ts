@@ -36,7 +36,7 @@ let consecutivoDocumento = 0;
 
 async function crearMascota(datos: { nombre?: string; activo?: boolean } = {}) {
   const propietario = await prisma.propietario.create({
-    data: { documento: `DOC-${++consecutivoDocumento}`, nombreCompleto: 'Laura Gómez', telefono: '3001234567' },
+    data: { documento: String(100000 + ++consecutivoDocumento), nombreCompleto: 'Laura Gómez', telefono: '3001234567', direccion: 'Calle 10 # 4-21' },
   });
   return prisma.mascota.create({
     data: {

@@ -18,7 +18,7 @@ function sesionMascotas() {
 
 async function crearPropietario(documento = '1020304050', nombreCompleto = 'Laura Gómez', activo = true) {
   return prisma.propietario.create({
-    data: { documento, nombreCompleto, telefono: '3001234567', activo },
+    data: { documento, nombreCompleto, telefono: '3001234567', direccion: 'Calle 10 # 4-21', activo },
   });
 }
 
@@ -103,7 +103,7 @@ describe('Creación de mascotas', () => {
 
   it('valida que el propietario exista y esté activo', async () => {
     const cookie = await sesionMascotas();
-    const inactivo = await crearPropietario('99999', 'Inactivo', false);
+    const inactivo = await crearPropietario('999999', 'Inactivo', false);
 
     const inexistente = await request(app)
       .post('/api/mascotas')
@@ -202,9 +202,9 @@ describe('Edad de la mascota', () => {
 describe('Edición, estado y detalle de mascotas', () => {
   it('cambia de propietario solo hacia uno activo', async () => {
     const cookie = await sesionMascotas();
-    const original = await crearPropietario('1111');
-    const nuevo = await crearPropietario('2222', 'Nuevo Dueño');
-    const inactivo = await crearPropietario('3333', 'Inactivo', false);
+    const original = await crearPropietario('111111');
+    const nuevo = await crearPropietario('222222', 'Nuevo Dueño');
+    const inactivo = await crearPropietario('333333', 'Inactivo', false);
     const mascota = await prisma.mascota.create({
       data: { propietarioId: original.id, nombre: 'Max', especie: 'PERRO' },
     });
@@ -265,7 +265,7 @@ describe('Edición, estado y detalle de mascotas', () => {
 describe('Listado y búsqueda de mascotas', () => {
   async function sembrar() {
     const laura = await crearPropietario('1020304050', 'Laura Gómez');
-    const pedro = await crearPropietario('CE-777', 'Pedro Martínez');
+    const pedro = await crearPropietario('77700011', 'Pedro Martínez');
     await prisma.mascota.createMany({
       data: [
         { propietarioId: laura.id, nombre: 'Max', especie: 'PERRO', temperamento: 'BRAVO', esBravo: true },

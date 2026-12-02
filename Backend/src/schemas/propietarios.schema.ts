@@ -6,20 +6,21 @@ import {
   paginacionQuerySchema,
 } from './comunes.schema.js';
 
-// Normaliza el documento: sin espacios ni puntos y en mayúsculas ("1.234 567" → "1234567").
+// Normaliza el documento quitando espacios y puntos ("1.234 567" → "1234567").
 export function normalizarDocumento(valor: string): string {
-  return valor.replace(/[\s.]+/g, '').toUpperCase();
+  return valor.replace(/[\s.]+/g, '');
+}
+
+// Normaliza el teléfono quitando espacios y guiones ("300-123 4567" → "3001234567").
+export function normalizarTelefono(valor: string): string {
+  return valor.replace(/[\s-]+/g, '');
 }
 
 const documentoSchema = z
   .string({ error: 'El documento es obligatorio' })
   .transform(normalizarDocumento)
   .pipe(
-    z
-      .string()
-      .min(4, { error: 'El documento debe tener al menos 4 caracteres' })
-      .max(40, { error: 'El documento no puede superar 40 caracteres' })
-      .regex(/^[A-Z0-9-]+$/, { error: 'El documento solo puede contener letras, números y guiones' }),
+    z.string().regex(/^\d{6,10}$/, { error: 'El documento debe tener entre 6 y 10 dígitos, solo números' }),
   );
 
 const nombreCompletoSchema = z
@@ -30,10 +31,8 @@ const nombreCompletoSchema = z
 
 const telefonoSchema = z
   .string({ error: 'El teléfono es obligatorio' })
-  .trim()
-  .min(7, { error: 'El teléfono debe tener al menos 7 caracteres' })
-  .max(30, { error: 'El teléfono no puede superar 30 caracteres' })
-  .regex(/^[0-9+()\s-]+$/, { error: 'El teléfono solo puede contener números, espacios y los símbolos + ( ) -' });
+  .transform(normalizarTelefono)
+  .pipe(z.string().regex(/^\d{10}$/, { error: 'El teléfono debe tener exactamente 10 dígitos' }));
 
 // Texto vacío se guarda como null para poder limpiar campos opcionales.
 const correoSchema = z
@@ -46,13 +45,12 @@ const correoSchema = z
   .nullable()
   .optional();
 
+// Obligatoria al crear; al editar puede omitirse, pero si se envía debe ser válida.
 const direccionSchema = z
-  .string({ error: 'La dirección debe ser texto' })
+  .string({ error: 'La dirección es obligatoria' })
   .trim()
-  .max(200, { error: 'La dirección no puede superar 200 caracteres' })
-  .transform((valor) => (valor === '' ? null : valor))
-  .nullable()
-  .optional();
+  .min(5, { error: 'La dirección debe tener al menos 5 caracteres' })
+  .max(200, { error: 'La dirección no puede superar 200 caracteres' });
 
 const camposPropietario = {
   documento: documentoSchema,

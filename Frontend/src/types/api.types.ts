@@ -14,3 +14,11 @@ export interface RespuestaErrorApi {
 export interface CambiarEstadoPayload {
   activo: boolean;
 }
+
+// Forma de los listados paginados del Backend.
+export interface ResultadoPaginado<T> {
+  datos: T[];
+  total: number;
+  pagina: number;
+  porPagina: number;
+}

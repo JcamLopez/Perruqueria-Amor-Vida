@@ -1,0 +1,3 @@
+// Claves raíz de React Query compartidas entre módulos que se invalidan mutuamente.
+export const CLAVE_PROPIETARIOS = ['propietarios'] as const;
+export const CLAVE_MASCOTAS = ['mascotas'] as const;
