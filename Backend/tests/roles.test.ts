@@ -157,3 +157,35 @@ describe('CRUD de roles', () => {
     expect(respuesta.body.activo).toBe(false);
   });
 });
+
+describe('Acceso al listado de roles desde Usuarios', () => {
+  it('permite GET /api/roles con usuarios.gestionar pero no crear roles (403)', async () => {
+    const { ids } = await prepararAdmin();
+    const rol = await crearRol({ nombre: 'Gestor de personal', permisoIds: [ids['usuarios.gestionar']] });
+    await crearUsuario({ rolId: rol.id, correo: 'gestor@prueba.test' });
+    const cookie = await iniciarSesion(app, 'gestor@prueba.test');
+
+    const listado = await request(app).get('/api/roles').set('Cookie', cookie);
+    expect(listado.status).toBe(200);
+    expect(listado.body.length).toBeGreaterThanOrEqual(2);
+
+    const creacion = await request(app)
+      .post('/api/roles')
+      .set('Cookie', cookie)
+      .send({ nombre: 'Rol Nuevo', permisoIds: [ids['catalogo.ver']] });
+    expect(creacion.status).toBe(403);
+
+    const detalle = await request(app).get(`/api/roles/${rol.id}`).set('Cookie', cookie);
+    expect(detalle.status).toBe(403);
+  });
+
+  it('niega GET /api/roles sin roles.gestionar ni usuarios.gestionar (403)', async () => {
+    const { ids } = await prepararAdmin();
+    const rol = await crearRol({ nombre: 'Solo catálogo', permisoIds: [ids['catalogo.ver']] });
+    await crearUsuario({ rolId: rol.id, correo: 'catalogo@prueba.test' });
+    const cookie = await iniciarSesion(app, 'catalogo@prueba.test');
+
+    const respuesta = await request(app).get('/api/roles').set('Cookie', cookie);
+    expect(respuesta.status).toBe(403);
+  });
+});

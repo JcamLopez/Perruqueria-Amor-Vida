@@ -20,3 +20,21 @@ export function requerirPermiso(...clavesRequeridas: string[]): RequestHandler {
     next();
   };
 }
+
+// Exige que el usuario autenticado tenga AL MENOS UNA de las claves indicadas.
+export function requerirAlgunPermiso(...clavesAceptadas: string[]): RequestHandler {
+  return async (req, _res, next) => {
+    if (!req.usuario) {
+      throw new UnauthorizedError();
+    }
+
+    const permisosVigentes = await obtenerClavesPermisosDeRol(req.usuario.rolId);
+    const autorizado = clavesAceptadas.some((clave) => permisosVigentes.includes(clave));
+
+    if (!autorizado) {
+      throw new ForbiddenError();
+    }
+
+    next();
+  };
+}

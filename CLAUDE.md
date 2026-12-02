@@ -54,3 +54,15 @@ Antes de planificar o escribir código, consulta siempre las fuentes de verdad d
 * **Moneda:** Formatear valores monetarios en pesos colombianos (`COP`) desde `Frontend/src/utils/`.
 
 * **Pruebas obligatorias por fase:** Toda lógica crítica de negocio en `Backend/src/services/` (RBAC, ventas/stock, fidelización y privacidad pública) debe incluir pruebas con `vitest` (y `supertest` para endpoints clave). Antes de dar por terminada cualquier fase, verifica que `npm run typecheck` y `npm test` pasen sin errores.
+
+---
+
+## 6. Identidad Visual del Panel ("Boutique Limpia y Cálida")
+* **Tokens (definidos en `Frontend/src/index.css` vía `@theme`):** marca `#5B1F82` (hover `#461666`), acento `#E9468A`, rosado suave `#FDF2F8`, fondo `#FAF8FC`, superficie `#FFFFFF`, borde `#EAE4F2`, texto `#1E1826`. Nunca usar hex sueltos en componentes.
+* **Rojo `#DC2626` exclusivo** para errores y alertas críticas (ej. insignia "¿Es bravo?"). Nunca usar el fucsia para errores.
+* **Contraste:** el fucsia es decorativo (puntos, anillo de foco, detalles); no se usa para texto pequeño ni como fondo de botones con texto blanco. Acciones primarias y enlaces en morado.
+* **Tipografía:** Plus Jakarta Sans (títulos/marca), Inter con `tabular-nums` (texto, formularios, tablas, montos COP). Texto en tipo oración, sin etiquetas en mayúsculas.
+* **Superficies:** ≥85% del área en tonos claros; el logo siempre sobre superficie blanca.
+* **Firma visual:** la "costura punteada" y el corazón del logo son el único elemento decorativo; no añadir degradados ni ilustraciones genéricas.
+* **Componentes:** reutilizar `Frontend/src/components/ui/` (Button, Input, Select, Checkbox, Modal, ConfirmDialog, Badge, Card, Table responsiva, Alert, Toast, Spinner) antes de crear nuevos.
+* **Mobile-first:** tablas se convierten en tarjetas bajo 768 px; modales a pantalla completa en móvil; sidebar → drawer bajo 1024 px.

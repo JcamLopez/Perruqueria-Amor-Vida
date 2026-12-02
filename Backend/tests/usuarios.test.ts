@@ -178,3 +178,126 @@ describe('Restablecer contraseña', () => {
     expect(conAnterior.status).toBe(401);
   });
 });
+
+// Gestor sin rol de sistema: puede gestionar usuarios, pero no tiene roles.gestionar.
+async function prepararGestor() {
+  const base = await prepararAdmin();
+  const rolGestor = await crearRol({
+    nombre: 'Gestor de personal',
+    permisoIds: [base.ids['usuarios.gestionar'], base.ids['catalogo.ver']],
+  });
+  await crearUsuario({ rolId: rolGestor.id, correo: 'gestor@prueba.test' });
+  const cookieGestor = await iniciarSesion(app, 'gestor@prueba.test');
+  const rolSuperior = await crearRol({
+    nombre: 'Supervisor',
+    permisoIds: [base.ids['roles.gestionar'], base.ids['catalogo.ver']],
+  });
+  return { ...base, rolGestor, rolSuperior, cookieGestor };
+}
+
+describe('Escalada de privilegios al gestionar usuarios', () => {
+  it('impide a un gestor sin rol de sistema crear un usuario con el rol de sistema (403)', async () => {
+    const { rolSistema, cookieGestor } = await prepararGestor();
+
+    const respuesta = await request(app)
+      .post('/api/usuarios')
+      .set('Cookie', cookieGestor)
+      .send({
+        nombreCompleto: 'Intruso Admin',
+        correo: 'intruso@prueba.test',
+        password: 'Clave-Intruso-1',
+        rolId: rolSistema.id,
+      });
+
+    expect(respuesta.status).toBe(403);
+    expect(respuesta.body.codigo).toBe('SIN_PERMISO');
+    expect(await prisma.usuario.findUnique({ where: { correo: 'intruso@prueba.test' } })).toBeNull();
+  });
+
+  it('impide crear un usuario con un rol que tiene permisos que el gestor no posee (403)', async () => {
+    const { rolSuperior, cookieGestor } = await prepararGestor();
+
+    const respuesta = await request(app)
+      .post('/api/usuarios')
+      .set('Cookie', cookieGestor)
+      .send({
+        nombreCompleto: 'Supervisor Falso',
+        correo: 'supervisor@prueba.test',
+        password: 'Clave-Supervisor-1',
+        rolId: rolSuperior.id,
+      });
+
+    expect(respuesta.status).toBe(403);
+    expect(respuesta.body.codigo).toBe('SIN_PERMISO');
+    expect(await prisma.usuario.findUnique({ where: { correo: 'supervisor@prueba.test' } })).toBeNull();
+  });
+
+  it('impide editar un usuario para asignarle un rol superior al del gestor (403)', async () => {
+    const { rolRecepcion, rolSuperior, cookieGestor } = await prepararGestor();
+    const usuario = await crearUsuario({ rolId: rolRecepcion.id, correo: 'ascenso@prueba.test' });
+
+    const respuesta = await request(app)
+      .patch(`/api/usuarios/${usuario.id}`)
+      .set('Cookie', cookieGestor)
+      .send({ rolId: rolSuperior.id });
+
+    expect(respuesta.status).toBe(403);
+    const guardado = await prisma.usuario.findUniqueOrThrow({ where: { id: usuario.id } });
+    expect(guardado.rolId).toBe(rolRecepcion.id);
+  });
+
+  it('impide al gestor restablecer la contraseña o desactivar a un administrador del sistema (403)', async () => {
+    const { adminId, cookieGestor } = await prepararGestor();
+
+    const restablecer = await request(app)
+      .post(`/api/usuarios/${adminId}/restablecer-password`)
+      .set('Cookie', cookieGestor)
+      .send({ password: 'Toma-De-Control-1' });
+    expect(restablecer.status).toBe(403);
+
+    const desactivar = await request(app)
+      .patch(`/api/usuarios/${adminId}/estado`)
+      .set('Cookie', cookieGestor)
+      .send({ activo: false });
+    expect(desactivar.status).toBe(403);
+
+    const login = await request(app)
+      .post('/api/auth/login')
+      .send({ correo: 'admin@prueba.test', password: PASSWORD_PRUEBA });
+    expect(login.status).toBe(200);
+  });
+
+  it('permite al gestor asignar un rol cuyos permisos ya posee (201)', async () => {
+    const { rolRecepcion, cookieGestor } = await prepararGestor();
+
+    const respuesta = await request(app)
+      .post('/api/usuarios')
+      .set('Cookie', cookieGestor)
+      .send({
+        nombreCompleto: 'Nueva Recepción',
+        correo: 'nueva@prueba.test',
+        password: 'Clave-Recepcion-1',
+        rolId: rolRecepcion.id,
+      });
+
+    expect(respuesta.status).toBe(201);
+    expect(respuesta.body.rol.id).toBe(rolRecepcion.id);
+  });
+
+  it('permite a un administrador del sistema crear otro administrador (201)', async () => {
+    const { rolSistema, cookie } = await prepararAdmin();
+
+    const respuesta = await request(app)
+      .post('/api/usuarios')
+      .set('Cookie', cookie)
+      .send({
+        nombreCompleto: 'Segunda Administradora',
+        correo: 'admin2@prueba.test',
+        password: 'Clave-Admin-2',
+        rolId: rolSistema.id,
+      });
+
+    expect(respuesta.status).toBe(201);
+    expect(respuesta.body.rol.esSistema).toBe(true);
+  });
+});

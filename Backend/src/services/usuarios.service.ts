@@ -1,8 +1,10 @@
 import { prisma } from '../config/prisma.js';
-import { NotFoundError, ReglaNegocioError, ValidationError } from '../errors/index.js';
+import { ForbiddenError, NotFoundError, ReglaNegocioError, ValidationError } from '../errors/index.js';
 import type { ActualizarUsuarioInput, CrearUsuarioInput } from '../schemas/usuarios.schema.js';
+import type { UsuarioSesion } from '../types/auth.types.js';
 import { hashPassword } from '../utils/hash.js';
 import { mapearUsuario, type UsuarioConRol } from './mapeos.js';
+import { obtenerClavesPermisosDeRol } from './permisos.service.js';
 
 const incluirRol = { rol: true } as const;
 
@@ -27,6 +29,49 @@ async function obtenerRolAsignable(rolId: number) {
     ]);
   }
   return rol;
+}
+
+interface RolComparable {
+  id: number;
+  esSistema: boolean;
+}
+
+// Contexto del usuario autenticado: si su rol es de sistema y qué permisos tiene hoy.
+async function obtenerContextoActor(actor: UsuarioSesion) {
+  const rol = await prisma.rol.findUnique({ where: { id: actor.rolId }, select: { esSistema: true } });
+  const claves = new Set(await obtenerClavesPermisosDeRol(actor.rolId));
+  return { esSistema: rol?.esSistema ?? false, claves };
+}
+
+// Anti-escalada: nadie puede asignar ni gestionar un rol que supere sus propios permisos.
+// Un rol de sistema solo lo maneja quien también tiene un rol de sistema.
+async function validarRolNoExcedeActor(
+  rol: RolComparable,
+  actor: UsuarioSesion,
+  accion: 'asignar' | 'gestionar',
+): Promise<void> {
+  const contexto = await obtenerContextoActor(actor);
+  if (contexto.esSistema) {
+    return;
+  }
+
+  if (rol.esSistema) {
+    throw new ForbiddenError(
+      accion === 'asignar'
+        ? 'No puedes asignar el rol de administrador del sistema'
+        : 'No puedes gestionar a un administrador del sistema',
+    );
+  }
+
+  const clavesRol = await obtenerClavesPermisosDeRol(rol.id);
+  const excede = clavesRol.some((clave) => !contexto.claves.has(clave));
+  if (excede) {
+    throw new ForbiddenError(
+      accion === 'asignar'
+        ? 'No puedes asignar un rol con permisos que tú no tienes'
+        : 'No puedes gestionar a un usuario cuyo rol tiene permisos que tú no tienes',
+    );
+  }
 }
 
 // Impide dejar el sistema sin administradores activos.
@@ -63,8 +108,9 @@ export async function obtenerUsuario(id: number) {
   return mapearUsuario(usuario);
 }
 
-export async function crearUsuario(datos: CrearUsuarioInput) {
-  await obtenerRolAsignable(datos.rolId);
+export async function crearUsuario(datos: CrearUsuarioInput, actor: UsuarioSesion) {
+  const rol = await obtenerRolAsignable(datos.rolId);
+  await validarRolNoExcedeActor(rol, actor, 'asignar');
 
   const usuario = await prisma.usuario.create({
     data: {
@@ -79,11 +125,15 @@ export async function crearUsuario(datos: CrearUsuarioInput) {
   return mapearUsuario(usuario);
 }
 
-export async function actualizarUsuario(id: number, datos: ActualizarUsuarioInput) {
+export async function actualizarUsuario(id: number, datos: ActualizarUsuarioInput, actor: UsuarioSesion) {
   const actual = await obtenerUsuarioEntidad(id);
+  await validarRolNoExcedeActor(actual.rol, actor, 'gestionar');
 
   const rolFinal =
     datos.rolId !== undefined ? await obtenerRolAsignable(datos.rolId) : actual.rol;
+  if (datos.rolId !== undefined) {
+    await validarRolNoExcedeActor(rolFinal, actor, 'asignar');
+  }
 
   await validarQuedaAdministrador(actual, {
     activo: actual.activo,
@@ -103,8 +153,9 @@ export async function actualizarUsuario(id: number, datos: ActualizarUsuarioInpu
   return mapearUsuario(usuario);
 }
 
-export async function cambiarEstadoUsuario(id: number, activo: boolean) {
+export async function cambiarEstadoUsuario(id: number, activo: boolean, actor: UsuarioSesion) {
   const actual = await obtenerUsuarioEntidad(id);
+  await validarRolNoExcedeActor(actual.rol, actor, 'gestionar');
 
   await validarQuedaAdministrador(actual, {
     activo,
@@ -120,8 +171,9 @@ export async function cambiarEstadoUsuario(id: number, activo: boolean) {
   return mapearUsuario(usuario);
 }
 
-export async function restablecerPassword(id: number, password: string) {
-  await obtenerUsuarioEntidad(id);
+export async function restablecerPassword(id: number, password: string, actor: UsuarioSesion) {
+  const actual = await obtenerUsuarioEntidad(id);
+  await validarRolNoExcedeActor(actual.rol, actor, 'gestionar');
 
   const usuario = await prisma.usuario.update({
     where: { id },
