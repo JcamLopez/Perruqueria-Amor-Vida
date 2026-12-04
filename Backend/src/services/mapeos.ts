@@ -1,5 +1,9 @@
+import type { Especie, TemperamentoMascota } from '@prisma/client';
+import { tipoPorExtension } from '../utils/archivos.js';
+import { calcularEdad, formatearFechaCalendario } from '../utils/edad.js';
+
 // Transforman entidades de Prisma a la forma pública de la API.
-// Nunca incluyen passwordHash.
+// Nunca incluyen passwordHash ni rutas internas de archivos.
 
 export interface UsuarioConRol {
   id: number;
@@ -50,5 +54,105 @@ export function mapearRol(rol: RolConPermisos) {
     esSistema: rol.esSistema,
     activo: rol.activo,
     permisos: rol.permisos.map((relacion) => relacion.permiso),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Propietarios y mascotas
+// ---------------------------------------------------------------------------
+
+export interface PropietarioPlano {
+  id: number;
+  documento: string;
+  nombreCompleto: string;
+  telefono: string;
+  correo: string | null;
+  direccion: string | null;
+  activo: boolean;
+  creadoEn: Date;
+  actualizadoEn: Date;
+}
+
+export interface MascotaPlana {
+  id: number;
+  propietarioId: number;
+  nombre: string;
+  especie: Especie;
+  raza: string | null;
+  fechaNacimiento: Date | null;
+  edadManual: string | null;
+  temperamento: TemperamentoMascota;
+  esBravo: boolean;
+  descripcion: string | null;
+  consentimientoRuta: string | null;
+  consentimientoFecha: Date | null;
+  activo: boolean;
+  creadoEn: Date;
+  actualizadoEn: Date;
+}
+
+export interface PropietarioResumen {
+  id: number;
+  documento: string;
+  nombreCompleto: string;
+  telefono: string;
+  activo: boolean;
+}
+
+export function mapearPropietario(propietario: PropietarioPlano) {
+  return {
+    id: propietario.id,
+    documento: propietario.documento,
+    nombreCompleto: propietario.nombreCompleto,
+    telefono: propietario.telefono,
+    correo: propietario.correo,
+    direccion: propietario.direccion,
+    activo: propietario.activo,
+    creadoEn: propietario.creadoEn,
+    actualizadoEn: propietario.actualizadoEn,
+  };
+}
+
+// Estado público del consentimiento: nunca expone la ruta interna del archivo.
+export function mapearEstadoConsentimiento(mascota: Pick<MascotaPlana, 'consentimientoRuta' | 'consentimientoFecha'>) {
+  const ruta = mascota.consentimientoRuta;
+  return {
+    tieneConsentimiento: ruta !== null,
+    fechaCarga: ruta !== null ? mascota.consentimientoFecha : null,
+    tipo: ruta !== null ? tipoPorExtension(ruta) : null,
+  };
+}
+
+// Ficha de mascota sin datos del propietario (para el detalle del propietario).
+export function mapearMascotaResumen(mascota: MascotaPlana) {
+  return {
+    id: mascota.id,
+    propietarioId: mascota.propietarioId,
+    nombre: mascota.nombre,
+    especie: mascota.especie,
+    raza: mascota.raza,
+    fechaNacimiento: mascota.fechaNacimiento ? formatearFechaCalendario(mascota.fechaNacimiento) : null,
+    edadManual: mascota.edadManual,
+    edad: mascota.fechaNacimiento ? calcularEdad(mascota.fechaNacimiento) : null,
+    temperamento: mascota.temperamento,
+    esBravo: mascota.esBravo,
+    descripcion: mascota.descripcion,
+    activo: mascota.activo,
+    consentimiento: mapearEstadoConsentimiento(mascota),
+    creadoEn: mascota.creadoEn,
+    actualizadoEn: mascota.actualizadoEn,
+  };
+}
+
+export function mapearMascota(mascota: MascotaPlana & { propietario: PropietarioResumen }) {
+  return {
+    ...mapearMascotaResumen(mascota),
+    propietario: {
+      id: mascota.propietario.id,
+      documento: mascota.propietario.documento,
+      nombreCompleto: mascota.propietario.nombreCompleto,
+      telefono: mascota.propietario.telefono,
+      activo: mascota.propietario.activo,
+    },
   };
 }

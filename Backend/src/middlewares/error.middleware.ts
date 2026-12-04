@@ -1,7 +1,9 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { Prisma } from '@prisma/client';
+import multer from 'multer';
 import { ZodError } from 'zod';
 import { AppError, NotFoundError, type DetalleValidacion } from '../errors/index.js';
+import { CAMPO_ARCHIVO_CONSENTIMIENTO } from '../config/multer.js';
 
 interface RespuestaError {
   status: number;
@@ -69,6 +71,34 @@ function traducirErrorPrisma(error: Prisma.PrismaClientKnownRequestError): Respu
   }
 }
 
+// Errores lanzados por multer al recibir archivos (tamaño, cantidad o campo inesperado).
+function traducirErrorMulter(error: multer.MulterError): RespuestaError {
+  if (error.code === 'LIMIT_FILE_SIZE') {
+    return {
+      status: 413,
+      cuerpo: {
+        ok: false,
+        codigo: 'ARCHIVO_DEMASIADO_GRANDE',
+        mensaje: 'El archivo supera el tamaño máximo permitido de 5 MB',
+      },
+    };
+  }
+
+  const mensajes: Partial<Record<multer.ErrorCode, string>> = {
+    LIMIT_FILE_COUNT: 'Solo se permite enviar un archivo',
+    LIMIT_UNEXPECTED_FILE: `Envía el archivo en el campo "${CAMPO_ARCHIVO_CONSENTIMIENTO}"`,
+    LIMIT_FIELD_COUNT: 'No se permiten campos adicionales junto al archivo',
+  };
+  return {
+    status: 400,
+    cuerpo: {
+      ok: false,
+      codigo: 'CARGA_ARCHIVO_INVALIDA',
+      mensaje: mensajes[error.code] ?? 'La carga del archivo no es válida',
+    },
+  };
+}
+
 function esErrorHttpPublico(error: unknown): error is { status: number; expose: true; message: string } {
   return (
     typeof error === 'object' &&
@@ -98,6 +128,10 @@ function normalizarError(error: unknown): RespuestaError {
 
   if (error instanceof ZodError) {
     return traducirErrorZod(error);
+  }
+
+  if (error instanceof multer.MulterError) {
+    return traducirErrorMulter(error);
   }
 
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
@@ -134,7 +168,12 @@ function normalizarError(error: unknown): RespuestaError {
 }
 
 export const errorMiddleware: ErrorRequestHandler = (error: unknown, _req, res, _next) => {
-  if (!(error instanceof AppError) && !(error instanceof ZodError) && !esErrorHttpPublico(error)) {
+  if (
+    !(error instanceof AppError) &&
+    !(error instanceof ZodError) &&
+    !(error instanceof multer.MulterError) &&
+    !esErrorHttpPublico(error)
+  ) {
     console.error(error);
   }
 

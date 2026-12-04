@@ -111,3 +111,23 @@ export async function iniciarSesion(
   }
   return cookie.split(';')[0] ?? '';
 }
+
+// Crea (si no existen) los permisos indicados, un rol con ellos y un usuario; devuelve su cookie de sesión.
+export async function crearSesionConPermisos(
+  app: Express,
+  claves: readonly string[],
+  correo: string,
+): Promise<string> {
+  const permisoIds: number[] = [];
+  for (const clave of claves) {
+    const permiso = await prisma.permiso.upsert({
+      where: { clave },
+      update: {},
+      create: { clave, modulo: 'Pruebas', descripcion: `Permiso de prueba: ${clave}` },
+    });
+    permisoIds.push(permiso.id);
+  }
+  const rol = await crearRol({ nombre: `Rol ${correo}`, permisoIds });
+  await crearUsuario({ rolId: rol.id, correo });
+  return iniciarSesion(app, correo);
+}

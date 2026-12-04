@@ -1,6 +1,7 @@
 import {
   ChartColumn,
   ClipboardList,
+  Contact,
   Gift,
   House,
   type LucideIcon,
@@ -51,12 +52,20 @@ export const NAVEGACION_PANEL: ItemNavegacion[] = [
     disponible: true,
   },
   {
-    etiqueta: 'Clientes y mascotas',
-    descripcion: 'Propietarios, fichas y consentimientos',
-    ruta: '/panel/clientes',
+    etiqueta: 'Propietarios',
+    descripcion: 'Clientes por documento y sus mascotas',
+    ruta: '/panel/propietarios',
+    icono: Contact,
+    permisos: [PERMISOS.propietariosGestionar],
+    disponible: true,
+  },
+  {
+    etiqueta: 'Mascotas',
+    descripcion: 'Fichas, alertas de comportamiento y consentimientos',
+    ruta: '/panel/mascotas',
     icono: PawPrint,
-    permisos: [PERMISOS.propietariosGestionar, PERMISOS.mascotasGestionar],
-    disponible: false,
+    permisos: [PERMISOS.mascotasGestionar],
+    disponible: true,
   },
   {
     etiqueta: 'Órdenes de servicio',

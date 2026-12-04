@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
@@ -10,6 +11,9 @@ const archivoEntornoTest = resolve(raizBackend, '.env.test');
 if (existsSync(archivoEntornoTest)) {
   process.loadEnvFile(archivoEntornoTest);
 }
+
+// Los archivos subidos en pruebas van a una carpeta temporal, nunca a Backend/uploads.
+process.env.UPLOADS_DIR ??= join(tmpdir(), 'perruqueria-amor-vida-pruebas', 'uploads');
 
 export default defineConfig({
   test: {

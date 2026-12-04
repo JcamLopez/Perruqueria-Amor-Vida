@@ -34,6 +34,13 @@ const esquemaEntorno = z.object({
     .string()
     .regex(/^\d+(s|m|h|d)$/, { error: 'JWT_EXPIRES_IN debe tener formato como 900s, 30m, 8h o 7d' })
     .default('8h'),
+  // Carpeta raíz de archivos subidos. Si no se define, se usa Backend/uploads.
+  UPLOADS_DIR: z
+    .string()
+    .trim()
+    .min(1, { error: 'UPLOADS_DIR no puede estar vacía' })
+    .transform((ruta) => resolve(raizBackend, ruta))
+    .default(resolve(raizBackend, 'uploads')),
 });
 
 const resultado = esquemaEntorno.safeParse(process.env);

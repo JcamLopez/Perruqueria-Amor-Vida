@@ -20,10 +20,20 @@ interface TableProps<T> {
   tituloMovil: (fila: T) => ReactNode;
   acciones?: (fila: T) => ReactNode;
   etiquetaTabla: string;
+  // Destaca una fila con una franja lateral (p. ej. una alerta crítica). Opcional.
+  resaltarFila?: (fila: T) => 'peligro' | undefined;
 }
 
 // Tabla en escritorio (≥768 px) y lista de tarjetas en móvil, con la misma definición de columnas.
-export function Table<T>({ filas, columnas, obtenerClave, tituloMovil, acciones, etiquetaTabla }: TableProps<T>) {
+export function Table<T>({
+  filas,
+  columnas,
+  obtenerClave,
+  tituloMovil,
+  acciones,
+  etiquetaTabla,
+  resaltarFila,
+}: TableProps<T>) {
   return (
     <>
       <Card className="hidden overflow-hidden md:block">
@@ -49,7 +59,14 @@ export function Table<T>({ filas, columnas, obtenerClave, tituloMovil, acciones,
           </thead>
           <tbody className="divide-y divide-borde">
             {filas.map((fila) => (
-              <tr key={obtenerClave(fila)} className="transition-colors hover:bg-marca-50/40">
+              <tr
+                key={obtenerClave(fila)}
+                className={cn(
+                  'transition-colors hover:bg-marca-50/40',
+                  resaltarFila?.(fila) === 'peligro' &&
+                    'bg-peligro-50/50 [&>td:first-child]:shadow-[inset_3px_0_0_var(--color-peligro)]',
+                )}
+              >
                 {columnas.map((columna) => (
                   <td key={columna.clave} className={cn('px-4 py-3.5 align-middle', columna.className)}>
                     {columna.celda(fila)}
@@ -69,7 +86,12 @@ export function Table<T>({ filas, columnas, obtenerClave, tituloMovil, acciones,
       <ul className="flex flex-col gap-3 md:hidden" aria-label={etiquetaTabla}>
         {filas.map((fila) => (
           <li key={obtenerClave(fila)}>
-            <Card className="flex flex-col gap-3 p-4">
+            <Card
+              className={cn(
+                'flex flex-col gap-3 p-4',
+                resaltarFila?.(fila) === 'peligro' && 'border-l-4 border-l-peligro',
+              )}
+            >
               <div className="font-semibold text-texto">{tituloMovil(fila)}</div>
               <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
                 {columnas

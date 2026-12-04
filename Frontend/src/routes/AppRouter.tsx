@@ -4,6 +4,10 @@ import { PanelLayout } from '../layouts/PanelLayout';
 import { LoginPage } from '../pages/LoginPage';
 import { NoEncontradoPage } from '../pages/NoEncontradoPage';
 import { InicioPanelPage } from '../pages/panel/InicioPanelPage';
+import { MascotaFichaPage } from '../pages/panel/MascotaFichaPage';
+import { MascotasPage } from '../pages/panel/MascotasPage';
+import { PropietarioDetallePage } from '../pages/panel/PropietarioDetallePage';
+import { PropietariosPage } from '../pages/panel/PropietariosPage';
 import { RolesPage } from '../pages/panel/RolesPage';
 import { UsuariosPage } from '../pages/panel/UsuariosPage';
 import { ProtectedRoute } from './ProtectedRoute';
@@ -38,6 +42,38 @@ const router = createBrowserRouter([
         element: (
           <ProtectedRoute permiso={PERMISOS.usuariosGestionar}>
             <UsuariosPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'propietarios',
+        element: (
+          <ProtectedRoute permiso={PERMISOS.propietariosGestionar}>
+            <PropietariosPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'propietarios/:id',
+        element: (
+          <ProtectedRoute permiso={PERMISOS.propietariosGestionar}>
+            <PropietarioDetallePage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'mascotas',
+        element: (
+          <ProtectedRoute permiso={PERMISOS.mascotasGestionar}>
+            <MascotasPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'mascotas/:id',
+        element: (
+          <ProtectedRoute permiso={PERMISOS.mascotasGestionar}>
+            <MascotaFichaPage />
           </ProtectedRoute>
         ),
       },
