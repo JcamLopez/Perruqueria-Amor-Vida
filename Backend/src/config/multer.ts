@@ -1,7 +1,8 @@
 import { join } from 'node:path';
+import type { RequestHandler } from 'express';
 import multer from 'multer';
 import { ArchivoInvalidoError } from '../errors/index.js';
-import { tipoPorExtension, tipoPorMime } from '../utils/archivos.js';
+import { tipoImagenPorExtension, tipoImagenPorMime, tipoPorExtension, tipoPorMime } from '../utils/archivos.js';
 import { env } from './env.js';
 
 export const TAMANO_MAXIMO_CONSENTIMIENTO = 5 * 1024 * 1024; // 5 MB
@@ -30,3 +31,53 @@ export const subidaConsentimiento = multer({
     callback(null, true);
   },
 });
+
+// ---------------------------------------------------------------------------
+// Imágenes públicas del catálogo
+// ---------------------------------------------------------------------------
+
+export const TAMANO_MAXIMO_IMAGEN_CATALOGO = 2 * 1024 * 1024; // 2 MB
+
+// Única carpeta expuesta con express.static (montada en /uploads).
+export const CARPETA_PUBLICA = join(env.UPLOADS_DIR, 'publico');
+export const CARPETA_IMAGENES_CATALOGO = join(CARPETA_PUBLICA, 'catalogo');
+// Prefijo de URL pública con el que se sirven las imágenes del catálogo.
+export const URL_IMAGENES_CATALOGO = '/uploads/catalogo';
+
+export const CAMPO_IMAGEN_CATALOGO = 'imagen';
+
+export const subidaImagenCatalogo = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: TAMANO_MAXIMO_IMAGEN_CATALOGO,
+    files: 1,
+    fields: 0,
+  },
+  fileFilter: (_req, archivo, callback) => {
+    const porExtension = tipoImagenPorExtension(archivo.originalname);
+    const porMime = tipoImagenPorMime(archivo.mimetype);
+    if (!porExtension || !porMime || porExtension !== porMime) {
+      callback(new ArchivoInvalidoError('La imagen no es válida. Solo se aceptan JPG, JPEG, PNG o WEBP'));
+      return;
+    }
+    callback(null, true);
+  },
+});
+
+// Tamaño máximo legible por campo de archivo, para los mensajes de error de multer.
+export const LIMITES_POR_CAMPO: Readonly<Record<string, string>> = {
+  [CAMPO_ARCHIVO_CONSENTIMIENTO]: '5 MB',
+  [CAMPO_IMAGEN_CATALOGO]: '2 MB',
+};
+
+// Recibe un único archivo en el campo indicado y deja registrado el campo esperado
+// para que error.middleware.ts responda mensajes precisos.
+export function recibirArchivo(subida: multer.Multer, campo: string): RequestHandler[] {
+  return [
+    (_req, res, next) => {
+      res.locals.campoArchivo = campo;
+      next();
+    },
+    subida.single(campo),
+  ];
+}

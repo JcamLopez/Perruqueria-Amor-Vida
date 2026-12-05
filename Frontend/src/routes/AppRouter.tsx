@@ -9,6 +9,7 @@ import { MascotasPage } from '../pages/panel/MascotasPage';
 import { PropietarioDetallePage } from '../pages/panel/PropietarioDetallePage';
 import { PropietariosPage } from '../pages/panel/PropietariosPage';
 import { RolesPage } from '../pages/panel/RolesPage';
+import { ServiciosPage } from '../pages/panel/ServiciosPage';
 import { UsuariosPage } from '../pages/panel/UsuariosPage';
 import { ProtectedRoute } from './ProtectedRoute';
 import { SoloInvitadoRoute } from './SoloInvitadoRoute';
@@ -74,6 +75,14 @@ const router = createBrowserRouter([
         element: (
           <ProtectedRoute permiso={PERMISOS.mascotasGestionar}>
             <MascotaFichaPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'servicios',
+        element: (
+          <ProtectedRoute permiso={PERMISOS.catalogoVer}>
+            <ServiciosPage />
           </ProtectedRoute>
         ),
       },

@@ -1,4 +1,5 @@
-import type { Especie, TemperamentoMascota } from '@prisma/client';
+import type { Especie, Prisma, TemperamentoMascota } from '@prisma/client';
+import { URL_IMAGENES_CATALOGO } from '../config/multer.js';
 import { tipoPorExtension } from '../utils/archivos.js';
 import { calcularEdad, formatearFechaCalendario } from '../utils/edad.js';
 
@@ -154,5 +155,32 @@ export function mapearMascota(mascota: MascotaPlana & { propietario: Propietario
       telefono: mascota.propietario.telefono,
       activo: mascota.propietario.activo,
     },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Catálogo de servicios
+// ---------------------------------------------------------------------------
+
+export interface ServicioPlano {
+  id: number;
+  nombre: string;
+  descripcion: string | null;
+  precio: Prisma.Decimal;
+  imagenUrl: string | null;
+  visiblePublico: boolean;
+  activo: boolean;
+}
+
+// imagenUrl guarda solo el nombre del archivo; la API devuelve su URL pública.
+export function mapearServicio(servicio: ServicioPlano) {
+  return {
+    id: servicio.id,
+    nombre: servicio.nombre,
+    descripcion: servicio.descripcion,
+    precio: servicio.precio.toNumber(),
+    imagenUrl: servicio.imagenUrl ? `${URL_IMAGENES_CATALOGO}/${servicio.imagenUrl}` : null,
+    visiblePublico: servicio.visiblePublico,
+    activo: servicio.activo,
   };
 }

@@ -5,6 +5,7 @@ import { mascotasRouter } from './mascotas.routes.js';
 import { permisosRouter } from './permisos.routes.js';
 import { propietariosRouter } from './propietarios.routes.js';
 import { rolesRouter } from './roles.routes.js';
+import { serviciosRouter } from './servicios.routes.js';
 import { usuariosRouter } from './usuarios.routes.js';
 
 // Todas las rutas de la API se montan bajo /api desde app.ts.
@@ -17,3 +18,4 @@ apiRouter.use('/roles', rolesRouter);
 apiRouter.use('/usuarios', usuariosRouter);
 apiRouter.use('/propietarios', propietariosRouter);
 apiRouter.use('/mascotas', mascotasRouter);
+apiRouter.use('/servicios', serviciosRouter);

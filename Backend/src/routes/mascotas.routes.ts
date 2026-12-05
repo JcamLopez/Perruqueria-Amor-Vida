@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { CAMPO_ARCHIVO_CONSENTIMIENTO, subidaConsentimiento } from '../config/multer.js';
+import { CAMPO_ARCHIVO_CONSENTIMIENTO, recibirArchivo, subidaConsentimiento } from '../config/multer.js';
 import {
   actualizar,
   cambiarEstado,
@@ -54,6 +54,6 @@ mascotasRouter.get(
 mascotasRouter.post(
   '/:id/consentimiento',
   validarEntrada({ params: idParamSchema }),
-  subidaConsentimiento.single(CAMPO_ARCHIVO_CONSENTIMIENTO),
+  ...recibirArchivo(subidaConsentimiento, CAMPO_ARCHIVO_CONSENTIMIENTO),
   subirConsentimiento,
 );

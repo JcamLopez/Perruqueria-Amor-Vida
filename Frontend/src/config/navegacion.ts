@@ -76,17 +76,12 @@ export const NAVEGACION_PANEL: ItemNavegacion[] = [
     disponible: false,
   },
   {
-    etiqueta: 'Servicios y paquetes',
-    descripcion: 'Catálogo, paquetes y promociones',
+    etiqueta: 'Servicios',
+    descripcion: 'Catálogo de servicios, precios e imágenes',
     ruta: '/panel/servicios',
     icono: Scissors,
-    permisos: [
-      PERMISOS.catalogoVer,
-      PERMISOS.serviciosGestionar,
-      PERMISOS.paquetesGestionar,
-      PERMISOS.promocionesGestionar,
-    ],
-    disponible: false,
+    permisos: [PERMISOS.catalogoVer],
+    disponible: true,
   },
   {
     etiqueta: 'Inventario',
