@@ -18,6 +18,7 @@ import { cajaSchema, errorDeCantidad, type CajaEntrada, type CajaSalida } from '
 import { extraerMensajeError } from '../../services/api';
 import type { ContenidoVentaPayload, ProductoParaVenta, PropietarioParaVenta } from '../../types/ventas.types';
 import { formatearCOP } from '../../utils/moneda';
+import { AlertaPremios } from '../fidelizacion/AlertaPremios';
 import { ResumenTotales } from '../ordenes/ResumenTotales';
 import { LineaProductoVenta } from './LineaProductoVenta';
 import { OrdenesPorCobrar } from './OrdenesPorCobrar';
@@ -175,6 +176,10 @@ export function CajaFormulario({ propietarioInicial, ordenInicial }: CajaFormula
             <Alert>Este propietario está inactivo: solo puedes cobrarle órdenes pendientes.</Alert>
           )}
         </Card>
+
+        {!cliente.mostrador && cliente.propietarioId !== null && (
+          <AlertaPremios propietarioId={cliente.propietarioId} contexto="caja" />
+        )}
 
         {!cliente.mostrador && cliente.propietarioId !== null && (
           <Card className="flex flex-col gap-4 p-5">

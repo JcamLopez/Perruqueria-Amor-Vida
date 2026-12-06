@@ -4,6 +4,9 @@ import { PanelLayout } from '../layouts/PanelLayout';
 import { LoginPage } from '../pages/LoginPage';
 import { NoEncontradoPage } from '../pages/NoEncontradoPage';
 import { CategoriasPage } from '../pages/panel/CategoriasPage';
+import { FidelizacionEntregasPage } from '../pages/panel/FidelizacionEntregasPage';
+import { FidelizacionPage } from '../pages/panel/FidelizacionPage';
+import { FidelizacionProgresoPage } from '../pages/panel/FidelizacionProgresoPage';
 import { InicioPanelPage } from '../pages/panel/InicioPanelPage';
 import { MascotaFichaPage } from '../pages/panel/MascotaFichaPage';
 import { MascotasPage } from '../pages/panel/MascotasPage';
@@ -141,6 +144,30 @@ const router = createBrowserRouter([
         element: (
           <ProtectedRoute permiso={PERMISOS.ventasRegistrar}>
             <VentaDetallePage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'fidelizacion',
+        element: (
+          <ProtectedRoute algunPermiso={[PERMISOS.fidelizacionGestionar, PERMISOS.fidelizacionRedimir]}>
+            <FidelizacionPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'fidelizacion/progreso',
+        element: (
+          <ProtectedRoute algunPermiso={[PERMISOS.fidelizacionGestionar, PERMISOS.fidelizacionRedimir]}>
+            <FidelizacionProgresoPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'fidelizacion/entregas',
+        element: (
+          <ProtectedRoute algunPermiso={[PERMISOS.fidelizacionGestionar, PERMISOS.fidelizacionRedimir]}>
+            <FidelizacionEntregasPage />
           </ProtectedRoute>
         ),
       },

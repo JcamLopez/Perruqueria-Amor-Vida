@@ -1,5 +1,6 @@
 import {
   Prisma,
+  type CampanaFidelizacion,
   type CategoriaProducto,
   type Especie,
   type OrdenServicio,
@@ -15,6 +16,7 @@ import { tipoPorExtension } from '../utils/archivos.js';
 import { calcularEdad, formatearFechaCalendario } from '../utils/edad.js';
 import { calcularAlertas } from '../utils/inventario.js';
 import { calcularLinea, calcularTotales, esEditable, leerIncluidos, transicionesDesde, type LineaMonetaria } from '../utils/ordenes.js';
+import { estadoCampana, type ProgresoCalculado } from '../utils/fidelizacion.js';
 import { estadoVigencia, estaVigente, fechaADia } from '../utils/promociones.js';
 
 // Transforman entidades de Prisma a la forma pública de la API.
@@ -471,5 +473,51 @@ export function mapearVenta(
     subtotal: venta.subtotal.toNumber(),
     descuentoTotal: venta.descuentoTotal.toNumber(),
     total: venta.total.toNumber(),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Fidelización
+// ---------------------------------------------------------------------------
+
+export function mapearCampana(campana: CampanaFidelizacion & { _count?: { redenciones: number } }) {
+  return {
+    id: campana.id,
+    titulo: campana.titulo,
+    descripcion: campana.descripcion,
+    tipoMeta: campana.tipoMeta,
+    valorMeta: campana.valorMeta.toNumber(),
+    periodicidad: campana.periodicidad,
+    fechaInicio: campana.fechaInicio ? fechaADia(campana.fechaInicio) : null,
+    fechaFin: campana.fechaFin ? fechaADia(campana.fechaFin) : null,
+    alcance: campana.alcance,
+    recompensa: campana.recompensaDescripcion,
+    visiblePublico: campana.visiblePublico,
+    activo: campana.activo,
+    estado: estadoCampana(campana),
+    creadoEn: campana.creadoEn,
+    totalRedenciones: campana._count?.redenciones ?? 0,
+  };
+}
+
+export function mapearProgreso(
+  campana: CampanaFidelizacion,
+  progreso: ProgresoCalculado,
+  ventana: { desde: Date; hasta: Date },
+) {
+  return {
+    campana: {
+      id: campana.id,
+      titulo: campana.titulo,
+      descripcion: campana.descripcion,
+      tipoMeta: campana.tipoMeta,
+      periodicidad: campana.periodicidad,
+      alcance: campana.alcance,
+      recompensa: campana.recompensaDescripcion,
+      visiblePublico: campana.visiblePublico,
+    },
+    ...progreso,
+    desde: ventana.desde,
+    hasta: ventana.hasta,
   };
 }

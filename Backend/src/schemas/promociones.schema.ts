@@ -21,7 +21,7 @@ function esDiaDeCalendario(valor: string): boolean {
   return !Number.isNaN(fecha.getTime()) && fecha.toISOString().slice(0, 10) === valor;
 }
 
-function diaOpcionalSchema(etiqueta: string) {
+export function diaOpcionalSchema(etiqueta: string) {
   const mensaje = `${etiqueta} debe ser una fecha válida con formato AAAA-MM-DD`;
   return z
     .string({ error: mensaje })

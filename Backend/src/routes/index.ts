@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { authRouter } from './auth.routes.js';
 import { categoriasProductosRouter } from './categorias-productos.routes.js';
+import { fidelizacionRouter } from './fidelizacion.routes.js';
 import { healthRouter } from './health.routes.js';
 import { mascotasRouter } from './mascotas.routes.js';
 import { ordenesRouter } from './ordenes.routes.js';
@@ -31,3 +32,4 @@ apiRouter.use('/ordenes', ordenesRouter);
 apiRouter.use('/categorias-productos', categoriasProductosRouter);
 apiRouter.use('/productos', productosRouter);
 apiRouter.use('/ventas', ventasRouter);
+apiRouter.use('/fidelizacion', fidelizacionRouter);

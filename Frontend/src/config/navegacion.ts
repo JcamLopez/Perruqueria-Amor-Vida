@@ -123,7 +123,7 @@ export const NAVEGACION_PANEL: ItemNavegacion[] = [
     ruta: '/panel/fidelizacion',
     icono: Gift,
     permisos: [PERMISOS.fidelizacionGestionar, PERMISOS.fidelizacionRedimir],
-    disponible: false,
+    disponible: true,
   },
   {
     etiqueta: 'Dashboard',
