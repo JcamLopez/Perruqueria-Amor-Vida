@@ -12,6 +12,7 @@ import { propietariosRouter } from './propietarios.routes.js';
 import { rolesRouter } from './roles.routes.js';
 import { serviciosRouter } from './servicios.routes.js';
 import { usuariosRouter } from './usuarios.routes.js';
+import { ventasRouter } from './ventas.routes.js';
 
 // Todas las rutas de la API se montan bajo /api desde app.ts.
 export const apiRouter = Router();
@@ -29,3 +30,4 @@ apiRouter.use('/promociones', promocionesRouter);
 apiRouter.use('/ordenes', ordenesRouter);
 apiRouter.use('/categorias-productos', categoriasProductosRouter);
 apiRouter.use('/productos', productosRouter);
+apiRouter.use('/ventas', ventasRouter);

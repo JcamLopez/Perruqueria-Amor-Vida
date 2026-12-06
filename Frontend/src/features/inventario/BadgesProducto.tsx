@@ -3,7 +3,7 @@ import { Badge } from '../../components/ui/Badge';
 import type { Producto } from '../../types/inventario.types';
 
 // El rojo queda para lo crítico (sin stock, vencido); los avisos usan el tono de acento.
-export function BadgesStock({ producto }: { producto: Producto }) {
+export function BadgesStock({ producto }: { producto: Pick<Producto, 'alertas'> }) {
   const { sinStock, stockBajo } = producto.alertas;
   if (sinStock) {
     return (
@@ -22,7 +22,7 @@ export function BadgesStock({ producto }: { producto: Producto }) {
   return null;
 }
 
-export function BadgesVencimiento({ producto }: { producto: Producto }) {
+export function BadgesVencimiento({ producto }: { producto: Pick<Producto, 'alertas'> }) {
   if (producto.alertas.vencido) {
     return (
       <Badge tono="peligro" className="font-semibold" icono={<CalendarX aria-hidden className="size-3.5" />}>

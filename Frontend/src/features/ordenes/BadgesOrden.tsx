@@ -10,6 +10,13 @@ export function BadgeEstadoOrden({ estado }: { estado: EstadoOrden }) {
   return <Badge tono={TONOS[estado]}>{ETIQUETAS_ESTADO_ORDEN[estado]}</Badge>;
 }
 
+// El cobro solo tiene sentido en atenciones ya finalizadas.
+export function BadgeCobro({ orden }: { orden: Orden }) {
+  if (orden.cobrada) return <Badge tono="neutro">Cobrada</Badge>;
+  if (orden.estado !== 'FINALIZADO') return null;
+  return <Badge tono="acento">Por cobrar</Badge>;
+}
+
 export function BadgeSinConsentimiento() {
   return (
     <Badge tono="acento" icono={<FileWarning aria-hidden className="size-3.5" />}>

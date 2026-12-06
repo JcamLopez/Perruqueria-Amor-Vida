@@ -14,6 +14,7 @@ import { BadgeBravo, BadgeConsentimiento, IconoEspecie } from '../../features/ma
 import { MascotaFormModal } from '../../features/mascotas/MascotaFormModal';
 import { textoEdad } from '../../features/mascotas/textoEdad';
 import { HistorialOrdenes } from '../../features/ordenes/HistorialOrdenes';
+import { ComprasPropietario } from '../../features/ventas/ComprasPropietario';
 import { PropietarioFormModal } from '../../features/propietarios/PropietarioFormModal';
 import { usePermiso } from '../../hooks/usePermiso';
 import { useCambiarEstadoPropietario, usePropietario } from '../../hooks/usePropietarios';
@@ -181,6 +182,7 @@ function ContenidoPropietario({ propietario }: { propietario: PropietarioDetalle
       </div>
 
       <HistorialOrdenes origen="propietarios" id={propietario.id} />
+      <ComprasPropietario propietarioId={propietario.id} />
 
       <PropietarioFormModal abierto={editando} propietario={propietario} onCerrar={() => setEditando(false)} />
 

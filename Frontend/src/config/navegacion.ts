@@ -115,7 +115,7 @@ export const NAVEGACION_PANEL: ItemNavegacion[] = [
     ruta: '/panel/ventas',
     icono: ShoppingBag,
     permisos: [PERMISOS.ventasRegistrar],
-    disponible: false,
+    disponible: true,
   },
   {
     etiqueta: 'Fidelización',

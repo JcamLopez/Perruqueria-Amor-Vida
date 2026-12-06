@@ -21,12 +21,12 @@ import {
   leerIncluidos,
   puedeTransicionar,
 } from '../utils/ordenes.js';
-import { calcularDescuento, esAplicable, estaVigente, fechaADia } from '../utils/promociones.js';
+import { calcularDescuento, esAplicable, estaVigente, fechaADia, textoPromocion } from '../utils/promociones.js';
 import { mapearLineaOrden, mapearMascotaOrden, mapearOrden, mapearTotales, type LineaOrden } from './mapeos.js';
 
 type OrdenPublica = ReturnType<typeof mapearOrden>;
 
-const INCLUIR_ORDEN = {
+export const INCLUIR_ORDEN = {
   detalles: { orderBy: { id: 'asc' } },
   usuario: { select: { id: true, nombreCompleto: true } },
   mascota: { include: { propietario: true } },
@@ -82,16 +82,6 @@ async function cargarCatalogo(items: ItemOrdenInput[]): Promise<Map<string, Item
       { ...p, servicios: p.servicios.map(({ servicio }) => ({ id: servicio.id, nombre: servicio.nombre })) },
     ]),
   ]);
-}
-
-function textoPromocion(promocion: { nombre: string; tipoDescuento: string; valor: Prisma.Decimal }): string {
-  const beneficio =
-    promocion.tipoDescuento === 'DOS_POR_UNO'
-      ? '2x1'
-      : promocion.tipoDescuento === 'PORCENTAJE'
-        ? `${promocion.valor.toNumber()} %`
-        : `precio fijo ${promocion.valor.toNumber()}`;
-  return `${promocion.nombre} (${beneficio})`;
 }
 
 interface ContextoLineas {

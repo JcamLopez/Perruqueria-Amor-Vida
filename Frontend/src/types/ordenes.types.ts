@@ -60,6 +60,7 @@ export interface Orden extends TotalesOrden {
   observaciones: string | null;
   registradaPor: { id: number; nombreCompleto: string };
   cobrada: boolean;
+  ventaId: number | null;
   mascota: MascotaDeOrden;
   propietario: PropietarioDeOrden;
   faltaConsentimiento: boolean;

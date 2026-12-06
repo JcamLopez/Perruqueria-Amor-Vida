@@ -12,7 +12,8 @@ import type { Orden, OrigenHistorial } from '../../types/ordenes.types';
 import { cn } from '../../utils/cn';
 import { formatearFechaHora } from '../../utils/fechas';
 import { formatearCOP } from '../../utils/moneda';
-import { BadgeEstadoOrden } from './BadgesOrden';
+import { AccionCobro } from './AccionCobro';
+import { BadgeCobro, BadgeEstadoOrden } from './BadgesOrden';
 import { resumenItems } from './textosOrden';
 
 function Atencion({ orden, mostrarMascota, enlazar }: { orden: Orden; mostrarMascota: boolean; enlazar: boolean }) {
@@ -22,6 +23,7 @@ function Atencion({ orden, mostrarMascota, enlazar }: { orden: Orden; mostrarMas
         <span className="flex flex-wrap items-center gap-2">
           <span className="font-semibold text-texto">{formatearFechaHora(orden.fechaAtencion)}</span>
           <BadgeEstadoOrden estado={orden.estado} />
+          <BadgeCobro orden={orden} />
         </span>
         <span className="text-sm text-texto">
           {mostrarMascota && <span className="font-medium">{orden.mascota.nombre}: </span>}
@@ -67,8 +69,7 @@ export function HistorialOrdenes({ origen, id }: { origen: OrigenHistorial; id: 
         {datos && datos.total > 0 && (
           <p className="text-sm text-texto-suave tabular-nums">
             {finalizadas === 1 ? '1 atención finalizada' : `${finalizadas} atenciones finalizadas`}, por un valor de{' '}
-            {formatearCOP(datos.resumen.valorFinalizadas)}. Los pagos y productos comprados llegarán con el módulo de
-            ventas.
+            {formatearCOP(datos.resumen.valorFinalizadas)}.
           </p>
         )}
       </div>
@@ -87,6 +88,7 @@ export function HistorialOrdenes({ origen, id }: { origen: OrigenHistorial; id: 
                 {datos.datos.map((orden) => (
                   <li key={orden.id}>
                     <Atencion orden={orden} mostrarMascota={origen === 'propietarios'} enlazar={enlazar} />
+                    <AccionCobro orden={orden} className="mx-3 mb-2" />
                   </li>
                 ))}
               </ul>

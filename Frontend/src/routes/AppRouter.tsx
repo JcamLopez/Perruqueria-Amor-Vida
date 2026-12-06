@@ -18,6 +18,9 @@ import { PropietariosPage } from '../pages/panel/PropietariosPage';
 import { RolesPage } from '../pages/panel/RolesPage';
 import { ServiciosPage } from '../pages/panel/ServiciosPage';
 import { UsuariosPage } from '../pages/panel/UsuariosPage';
+import { VentaDetallePage } from '../pages/panel/VentaDetallePage';
+import { VentaNuevaPage } from '../pages/panel/VentaNuevaPage';
+import { VentasPage } from '../pages/panel/VentasPage';
 import { ProtectedRoute } from './ProtectedRoute';
 import { SoloInvitadoRoute } from './SoloInvitadoRoute';
 
@@ -114,6 +117,30 @@ const router = createBrowserRouter([
         element: (
           <ProtectedRoute permiso={PERMISOS.ordenesGestionar}>
             <OrdenFormPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'ventas',
+        element: (
+          <ProtectedRoute permiso={PERMISOS.ventasRegistrar}>
+            <VentasPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'ventas/nueva',
+        element: (
+          <ProtectedRoute permiso={PERMISOS.ventasRegistrar}>
+            <VentaNuevaPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'ventas/:id',
+        element: (
+          <ProtectedRoute permiso={PERMISOS.ventasRegistrar}>
+            <VentaDetallePage />
           </ProtectedRoute>
         ),
       },

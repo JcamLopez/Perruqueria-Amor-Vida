@@ -18,7 +18,7 @@ function CabeceraMarca() {
 // Barra lateral fija en escritorio (≥1024 px).
 export function SidebarEscritorio() {
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col gap-6 border-r border-borde bg-superficie px-3 py-5 lg:flex">
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col gap-6 border-r border-borde bg-superficie px-3 py-5 lg:flex print:hidden">
       <CabeceraMarca />
       <div className="flex-1 overflow-y-auto">
         <MenuNavegacion />

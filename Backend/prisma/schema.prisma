@@ -359,6 +359,11 @@ model VentaDetalle {
   precioUnitario      Decimal       @map("precio_unitario") @db.Decimal(12, 2)
   descuentoAplicado   Decimal       @default(0) @map("descuento_aplicado") @db.Decimal(12, 2)
   subtotal            Decimal       @db.Decimal(12, 2)
+  // Promoción aplicada; sin FK: la descripción congelada conserva el historial.
+  promocionId          Int?         @map("promocion_id")
+  promocionDescripcion String?      @map("promocion_descripcion") @db.VarChar(180)
+  // Servicios que traía el paquete cobrado (JSON).
+  incluye              String?      @db.Text
 
   venta               Venta         @relation(fields: [ventaId], references: [id], onDelete: Cascade)
   mascota             Mascota?      @relation(fields: [mascotaId], references: [id])

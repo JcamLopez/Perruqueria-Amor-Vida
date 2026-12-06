@@ -7,6 +7,8 @@ import {
   type Promocion,
   type TemperamentoMascota,
   type TipoItemOrden,
+  type TipoItemVenta,
+  type Venta,
 } from '@prisma/client';
 import { URL_IMAGENES_CATALOGO } from '../config/multer.js';
 import { tipoPorExtension } from '../utils/archivos.js';
@@ -343,8 +345,9 @@ export function mapearOrden(
     transiciones: transicionesDesde(orden.estado),
     observaciones: orden.observaciones,
     registradaPor: orden.usuario,
-    // El cobro llega con el módulo de ventas (Fase 3).
     cobrada: orden.ventaId !== null,
+    // Recibo en el que se cobró.
+    ventaId: orden.ventaId,
     mascota,
     propietario,
     faltaConsentimiento: !mascota.tieneConsentimiento,
@@ -383,5 +386,90 @@ export function mapearProducto(producto: Producto & { categoria: CategoriaProduc
     visiblePublico: producto.visiblePublico,
     activo: producto.activo,
     alertas: calcularAlertas(producto),
+  };
+}
+
+// Productos que ofrece la caja, con las promociones que hoy se les pueden aplicar.
+export function mapearProductoVendible(
+  producto: Producto & { categoria: CategoriaProducto },
+  promociones: readonly Promocion[],
+) {
+  const { id, nombre, categoria, precioVenta, stockActual, fechaVencimiento, imagenUrl, alertas } =
+    mapearProducto(producto);
+  return {
+    id,
+    nombre,
+    categoria: categoria.nombre,
+    precioVenta,
+    stockActual,
+    fechaVencimiento,
+    imagenUrl,
+    alertas,
+    promociones: promociones.map((p) => ({
+      id: p.id,
+      nombre: p.nombre,
+      tipoDescuento: p.tipoDescuento,
+      valor: p.tipoDescuento === 'DOS_POR_UNO' ? null : p.valor.toNumber(),
+    })),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Ventas
+// ---------------------------------------------------------------------------
+
+export interface LineaVenta {
+  tipoItem: TipoItemVenta;
+  referenciaId: number;
+  descripcionHistorica: string;
+  cantidad: number;
+  precioUnitario: Prisma.Decimal;
+  descuentoAplicado: Prisma.Decimal;
+  // Valor neto de la línea.
+  subtotal: Prisma.Decimal;
+  promocionId: number | null;
+  promocionDescripcion: string | null;
+  incluye: string | null;
+  mascota: { id: number; nombre: string } | null;
+}
+
+export function mapearLineaVenta(linea: LineaVenta) {
+  return {
+    tipo: linea.tipoItem,
+    referenciaId: linea.referenciaId,
+    descripcion: linea.descripcionHistorica,
+    incluye: leerIncluidos(linea.incluye),
+    mascota: linea.mascota,
+    cantidad: linea.cantidad,
+    precioUnitario: linea.precioUnitario.toNumber(),
+    subtotal: linea.precioUnitario.times(linea.cantidad).toNumber(),
+    descuento: linea.descuentoAplicado.toNumber(),
+    total: linea.subtotal.toNumber(),
+    promocionId: linea.promocionId,
+    promocionDescripcion: linea.promocionDescripcion,
+  };
+}
+
+export function mapearVenta(
+  venta: Venta & {
+    detalles: Array<LineaVenta & { id: number }>;
+    propietario: PropietarioResumen | null;
+    usuario: { id: number; nombreCompleto: string };
+    ordenes: Array<{ id: number }>;
+  },
+) {
+  return {
+    id: venta.id,
+    fechaVenta: venta.fechaVenta,
+    metodoPago: venta.metodoPago,
+    notas: venta.notas,
+    // null = "Cliente mostrador".
+    propietario: venta.propietario,
+    registradaPor: venta.usuario,
+    ordenIds: venta.ordenes.map((orden) => orden.id),
+    items: venta.detalles.map((detalle) => ({ id: detalle.id, ...mapearLineaVenta(detalle) })),
+    subtotal: venta.subtotal.toNumber(),
+    descuentoTotal: venta.descuentoTotal.toNumber(),
+    total: venta.total.toNumber(),
   };
 }

@@ -11,9 +11,10 @@ import { estaAbierta, ETIQUETAS_TIPO_ITEM } from '../../config/ordenes';
 import { PERMISOS } from '../../config/permisos';
 import { AlertaBravo } from '../../features/mascotas/AlertaBravo';
 import { IconoEspecie } from '../../features/mascotas/BadgesMascota';
+import { AccionCobro } from '../../features/ordenes/AccionCobro';
 import { BotonesEstado, CambiarEstadoOrdenDialog, type CambioEstado } from '../../features/ordenes/AccionesEstado';
 import { AvisoConsentimiento } from '../../features/ordenes/AvisoConsentimiento';
-import { AlertasOrden, BadgeEstadoOrden } from '../../features/ordenes/BadgesOrden';
+import { AlertasOrden, BadgeCobro, BadgeEstadoOrden } from '../../features/ordenes/BadgesOrden';
 import { ResumenTotales } from '../../features/ordenes/ResumenTotales';
 import { useOrden } from '../../hooks/useOrdenes';
 import { usePermiso } from '../../hooks/usePermiso';
@@ -38,6 +39,7 @@ function ContenidoOrden({ orden }: { orden: Orden }) {
             <IconoEspecie especie={mascota.especie} className="size-6 text-marca-700" />
             <h1 className="text-xl font-bold text-texto sm:text-2xl">Orden de {mascota.nombre}</h1>
             <BadgeEstadoOrden estado={orden.estado} />
+            <BadgeCobro orden={orden} />
             <AlertasOrden orden={orden} />
           </div>
           <p className="text-texto-suave">
@@ -52,6 +54,7 @@ function ContenidoOrden({ orden }: { orden: Orden }) {
             </Link>
           )}
           <BotonesEstado orden={orden} onElegir={setCambio} tamano="md" />
+          <AccionCobro orden={orden} tamano="md" />
         </div>
       </div>
 

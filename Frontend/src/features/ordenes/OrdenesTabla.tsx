@@ -7,8 +7,9 @@ import type { Orden } from '../../types/ordenes.types';
 import { formatearFechaHora } from '../../utils/fechas';
 import { formatearCOP } from '../../utils/moneda';
 import { IconoEspecie } from '../mascotas/BadgesMascota';
+import { AccionCobro } from './AccionCobro';
 import { BotonesEstado, type CambioEstado } from './AccionesEstado';
-import { AlertasOrden, BadgeEstadoOrden } from './BadgesOrden';
+import { AlertasOrden, BadgeCobro, BadgeEstadoOrden } from './BadgesOrden';
 
 function Mascota({ orden }: { orden: Orden }) {
   return (
@@ -35,7 +36,16 @@ const COLUMNAS: ColumnaTabla<Orden>[] = [
       </span>
     ),
   },
-  { clave: 'estado', encabezado: 'Estado', celda: (orden) => <BadgeEstadoOrden estado={orden.estado} /> },
+  {
+    clave: 'estado',
+    encabezado: 'Estado',
+    celda: (orden) => (
+      <span className="flex flex-wrap gap-1.5">
+        <BadgeEstadoOrden estado={orden.estado} />
+        <BadgeCobro orden={orden} />
+      </span>
+    ),
+  },
   {
     clave: 'total',
     encabezado: 'Total',
@@ -60,6 +70,7 @@ export function OrdenesTabla({ ordenes, onElegir }: { ordenes: Orden[]; onElegir
             Ver
           </Link>
           <BotonesEstado orden={orden} onElegir={onElegir} />
+          <AccionCobro orden={orden} />
         </>
       )}
     />
