@@ -1,9 +1,6 @@
-import { mkdir, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import type { Prisma } from '@prisma/client';
-import { CAMPO_IMAGEN_CATALOGO, CARPETA_IMAGENES_CATALOGO } from '../config/multer.js';
 import { prisma } from '../config/prisma.js';
-import { ArchivoInvalidoError, ConflictoError, NotFoundError, ValidationError } from '../errors/index.js';
+import { ConflictoError, NotFoundError } from '../errors/index.js';
 import type {
   ActualizarServicioInput,
   CrearServicioInput,
@@ -11,20 +8,14 @@ import type {
 } from '../schemas/servicios.schema.js';
 import type { ResultadoPaginado } from '../types/paginacion.types.js';
 import {
-  generarNombreImagen,
-  resolverRutaConfinada,
-  tipoImagenPorContenido,
-  tipoImagenPorExtension,
-} from '../utils/archivos.js';
+  eliminarImagenCatalogo,
+  escribirImagenCatalogo,
+  exigirImagen,
+  type ImagenRecibida,
+} from './imagenes-catalogo.service.js';
 import { mapearServicio } from './mapeos.js';
 
 type ServicioPublico = ReturnType<typeof mapearServicio>;
-
-// Datos mínimos del archivo recibido por multer (en memoria).
-export interface ImagenRecibida {
-  originalname: string;
-  buffer: Buffer;
-}
 
 async function obtenerServicioEntidad(id: number) {
   const servicio = await prisma.servicio.findUnique({ where: { id } });
@@ -123,43 +114,18 @@ export async function cambiarEstadoServicio(id: number, activo: boolean): Promis
   return mapearServicio(servicio);
 }
 
-async function eliminarArchivoImagen(nombreArchivo: string | null): Promise<void> {
-  const ruta = nombreArchivo ? resolverRutaConfinada(CARPETA_IMAGENES_CATALOGO, nombreArchivo) : null;
-  if (ruta) {
-    await rm(ruta, { force: true });
-  }
-}
-
 // Sube o reemplaza la imagen pública del servicio. Devuelve el servicio y si hubo reemplazo.
 export async function guardarImagenServicio(
   id: number,
   archivo: ImagenRecibida | undefined,
 ): Promise<{ reemplazada: boolean; servicio: ServicioPublico }> {
-  if (!archivo) {
-    throw new ValidationError('Debes adjuntar la imagen del servicio', [
-      { campo: CAMPO_IMAGEN_CATALOGO, mensaje: 'Selecciona una imagen JPG, JPEG, PNG o WEBP' },
-    ]);
-  }
-
+  const imagen = exigirImagen(archivo, 'servicio');
   const actual = await obtenerServicioEntidad(id);
-
-  // El contenido real debe coincidir con la extensión declarada (multer ya filtró extensión y MIME).
-  const tipoDeclarado = tipoImagenPorExtension(archivo.originalname);
-  const tipoReal = tipoImagenPorContenido(archivo.buffer);
-  if (!tipoReal || tipoReal !== tipoDeclarado) {
-    throw new ArchivoInvalidoError(
-      'El contenido del archivo no corresponde a una imagen JPG, PNG o WEBP válida o no coincide con su extensión',
-    );
-  }
-
-  await mkdir(CARPETA_IMAGENES_CATALOGO, { recursive: true });
-  const nombreArchivo = generarNombreImagen(`servicio-${actual.id}`, tipoReal);
-  await writeFile(join(CARPETA_IMAGENES_CATALOGO, nombreArchivo), archivo.buffer, { flag: 'wx' });
-
+  const nombreArchivo = await escribirImagenCatalogo(`servicio-${actual.id}`, imagen);
   const servicio = await prisma.servicio.update({ where: { id }, data: { imagenUrl: nombreArchivo } });
 
   // Con la referencia ya actualizada, se limpia el archivo anterior.
-  await eliminarArchivoImagen(actual.imagenUrl);
+  await eliminarImagenCatalogo(actual.imagenUrl);
 
   return { reemplazada: actual.imagenUrl !== null, servicio: mapearServicio(servicio) };
 }
@@ -171,6 +137,6 @@ export async function eliminarImagenServicio(id: number): Promise<ServicioPublic
     return mapearServicio(actual);
   }
   const servicio = await prisma.servicio.update({ where: { id }, data: { imagenUrl: null } });
-  await eliminarArchivoImagen(actual.imagenUrl);
+  await eliminarImagenCatalogo(actual.imagenUrl);
   return mapearServicio(servicio);
 }

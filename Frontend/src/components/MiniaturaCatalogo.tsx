@@ -1,16 +1,20 @@
-import { Scissors } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
-import { urlArchivoPublico } from '../../config/env';
-import { cn } from '../../utils/cn';
+import { urlArchivoPublico } from '../config/env';
+import { cn } from '../utils/cn';
 
-interface MiniaturaServicioProps {
+interface MiniaturaCatalogoProps {
   nombre: string;
   imagenUrl: string | null;
+  // Icono del marcador cuando no hay imagen.
+  icono: LucideIcon;
+  // "servicio" o "paquete", para el texto alternativo.
+  elemento: string;
   className?: string;
 }
 
-// Imagen del servicio o un marcador limpio si no tiene (o si la imagen no carga).
-export function MiniaturaServicio({ nombre, imagenUrl, className }: MiniaturaServicioProps) {
+// Imagen de un elemento del catálogo o un marcador limpio si no tiene (o si la imagen no carga).
+export function MiniaturaCatalogo({ nombre, imagenUrl, icono: Icono, elemento, className }: MiniaturaCatalogoProps) {
   const [fallo, setFallo] = useState<string | null>(null);
   const mostrarImagen = imagenUrl !== null && fallo !== imagenUrl;
 
@@ -24,13 +28,13 @@ export function MiniaturaServicio({ nombre, imagenUrl, className }: MiniaturaSer
       {mostrarImagen ? (
         <img
           src={urlArchivoPublico(imagenUrl)}
-          alt={`Imagen del servicio ${nombre}`}
+          alt={`Imagen del ${elemento} ${nombre}`}
           loading="lazy"
           className="size-full object-cover"
           onError={() => setFallo(imagenUrl)}
         />
       ) : (
-        <Scissors aria-hidden className="size-5 text-marca-700/60" />
+        <Icono aria-hidden className="size-5 text-marca-700/60" />
       )}
     </div>
   );

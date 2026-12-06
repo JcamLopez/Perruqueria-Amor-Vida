@@ -6,6 +6,7 @@ import { NoEncontradoPage } from '../pages/NoEncontradoPage';
 import { InicioPanelPage } from '../pages/panel/InicioPanelPage';
 import { MascotaFichaPage } from '../pages/panel/MascotaFichaPage';
 import { MascotasPage } from '../pages/panel/MascotasPage';
+import { PaquetesPage } from '../pages/panel/PaquetesPage';
 import { PropietarioDetallePage } from '../pages/panel/PropietarioDetallePage';
 import { PropietariosPage } from '../pages/panel/PropietariosPage';
 import { RolesPage } from '../pages/panel/RolesPage';
@@ -83,6 +84,14 @@ const router = createBrowserRouter([
         element: (
           <ProtectedRoute permiso={PERMISOS.catalogoVer}>
             <ServiciosPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'paquetes',
+        element: (
+          <ProtectedRoute permiso={PERMISOS.catalogoVer}>
+            <PaquetesPage />
           </ProtectedRoute>
         ),
       },

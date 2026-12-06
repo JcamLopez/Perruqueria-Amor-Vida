@@ -1,11 +1,11 @@
-import { Pencil, Power } from 'lucide-react';
+import { Pencil, Power, Scissors } from 'lucide-react';
+import { BadgeVisibilidad } from '../../components/BadgeVisibilidad';
+import { MiniaturaCatalogo } from '../../components/MiniaturaCatalogo';
 import { BadgeEstado } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Table, type ColumnaTabla } from '../../components/ui/Table';
 import type { Servicio } from '../../types/servicios.types';
 import { formatearCOP } from '../../utils/moneda';
-import { BadgeVisibilidad } from './BadgeVisibilidad';
-import { MiniaturaServicio } from './MiniaturaServicio';
 
 interface ServiciosTablaProps {
   servicios: Servicio[];
@@ -17,7 +17,12 @@ interface ServiciosTablaProps {
 function NombreServicio({ servicio }: { servicio: Servicio }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <MiniaturaServicio nombre={servicio.nombre} imagenUrl={servicio.imagenUrl} />
+      <MiniaturaCatalogo
+        nombre={servicio.nombre}
+        imagenUrl={servicio.imagenUrl}
+        icono={Scissors}
+        elemento="servicio"
+      />
       <div className="flex min-w-0 flex-col">
         <span className="font-semibold text-texto">{servicio.nombre}</span>
         {servicio.descripcion && (

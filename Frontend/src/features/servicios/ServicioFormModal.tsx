@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useId, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
+import { SeccionImagenCatalogo, type ImagenFormulario } from '../../components/SeccionImagenCatalogo';
 import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -22,8 +23,7 @@ import {
 import { extraerCodigoError, extraerMensajeError } from '../../services/api';
 import type { Servicio } from '../../types/servicios.types';
 import { aplicarErroresServidor } from '../../utils/erroresFormulario';
-import { formatearCOP } from '../../utils/moneda';
-import { SeccionImagenServicio, type ImagenFormulario } from './SeccionImagenServicio';
+import { ayudaPrecio } from '../../utils/moneda';
 
 const CAMPOS = ['nombre', 'descripcion', 'precio', 'activo', 'visiblePublico'] as const;
 
@@ -39,15 +39,6 @@ const LONGITUD_DESCRIPCION = 1000;
 
 function imagenInicial(servicio: Servicio | null): ImagenFormulario {
   return servicio?.imagenUrl ? { tipo: 'actual', url: servicio.imagenUrl } : { tipo: 'ninguna' };
-}
-
-// Vista previa del precio en COP mientras se escribe (solo si el valor es válido).
-function ayudaPrecio(valor: string): string {
-  const numero = Number(valor.trim().replace(',', '.'));
-  if (/^\d+([.,]\d{1,2})?$/.test(valor.trim()) && numero > 0) {
-    return `Se mostrará como ${formatearCOP(numero)}.`;
-  }
-  return 'En pesos colombianos, sin puntos de miles.';
 }
 
 interface ServicioFormModalProps {
@@ -181,11 +172,11 @@ export function ServicioFormModal({ abierto, servicio, onCerrar }: ServicioFormM
           {...register('descripcion')}
         />
 
-        <SeccionImagenServicio
+        <SeccionImagenCatalogo
           valor={imagen}
           onCambiar={setImagen}
           urlGuardada={servicio?.imagenUrl ?? null}
-          nombreServicio={nombre}
+          nombreElemento={nombre}
           deshabilitado={isSubmitting}
         />
 

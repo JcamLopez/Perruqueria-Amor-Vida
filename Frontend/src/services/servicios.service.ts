@@ -18,6 +18,17 @@ export async function listarServicios(
   return data;
 }
 
+const TAMANO_PAGINA_COMPLETA = 100; // Máximo que admite la API.
+
+export async function listarServiciosActivos(senal?: AbortSignal): Promise<Servicio[]> {
+  const servicios: Servicio[] = [];
+  for (let pagina = 1; ; pagina += 1) {
+    const resultado = await listarServicios({ activo: true, pagina, porPagina: TAMANO_PAGINA_COMPLETA }, senal);
+    servicios.push(...resultado.datos);
+    if (resultado.datos.length === 0 || servicios.length >= resultado.total) return servicios;
+  }
+}
+
 export async function obtenerServicio(id: number): Promise<Servicio> {
   const { data } = await api.get<Servicio>(`/servicios/${id}`);
   return data;

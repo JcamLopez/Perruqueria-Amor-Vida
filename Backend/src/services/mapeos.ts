@@ -1,4 +1,4 @@
-import type { Especie, Prisma, TemperamentoMascota } from '@prisma/client';
+import { Prisma, type Especie, type TemperamentoMascota } from '@prisma/client';
 import { URL_IMAGENES_CATALOGO } from '../config/multer.js';
 import { tipoPorExtension } from '../utils/archivos.js';
 import { calcularEdad, formatearFechaCalendario } from '../utils/edad.js';
@@ -182,5 +182,41 @@ export function mapearServicio(servicio: ServicioPlano) {
     imagenUrl: servicio.imagenUrl ? `${URL_IMAGENES_CATALOGO}/${servicio.imagenUrl}` : null,
     visiblePublico: servicio.visiblePublico,
     activo: servicio.activo,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Paquetes
+// ---------------------------------------------------------------------------
+
+export interface PaquetePlano extends ServicioPlano {
+  servicios: Array<{ servicio: ServicioPlano }>;
+}
+
+// Compara el precio especial con la suma de los precios actuales de los servicios incluidos.
+// Un ahorro negativo significa que el paquete cuesta más que comprar los servicios por separado.
+function calcularComparativo(precioPaquete: Prisma.Decimal, preciosIndividuales: Prisma.Decimal[]) {
+  const suma = preciosIndividuales.reduce(
+    (acumulado, precio) => acumulado.plus(precio),
+    new Prisma.Decimal(0),
+  );
+  const ahorro = suma.minus(precioPaquete);
+  return {
+    sumaIndividual: suma.toNumber(),
+    ahorro: ahorro.toNumber(),
+    porcentajeAhorro: suma.isZero() ? 0 : ahorro.dividedBy(suma).times(100).toDecimalPlaces(1).toNumber(),
+  };
+}
+
+export function mapearPaquete(paquete: PaquetePlano) {
+  const incluidos = paquete.servicios.map((relacion) => relacion.servicio);
+  return {
+    ...mapearServicio(paquete),
+    servicios: incluidos.map(mapearServicio),
+    tieneServiciosInactivos: incluidos.some((servicio) => !servicio.activo),
+    comparativo: calcularComparativo(
+      paquete.precio,
+      incluidos.map((servicio) => servicio.precio),
+    ),
   };
 }

@@ -5,10 +5,11 @@ import {
   crearServicio,
   eliminarImagenServicio,
   listarServicios,
+  listarServiciosActivos,
   subirImagenServicio,
 } from '../services/servicios.service';
 import type { FiltrosServicios, ServicioPayload } from '../types/servicios.types';
-import { CLAVE_SERVICIOS } from './clavesConsulta';
+import { CLAVE_PAQUETES, CLAVE_SERVICIOS } from './clavesConsulta';
 
 export function useServicios(filtros: FiltrosServicios) {
   return useQuery({
@@ -18,9 +19,23 @@ export function useServicios(filtros: FiltrosServicios) {
   });
 }
 
+// Todos los servicios activos (todas las páginas), para armar paquetes.
+export function useServiciosActivos(habilitado: boolean) {
+  return useQuery({
+    queryKey: [...CLAVE_SERVICIOS, 'activos'],
+    queryFn: ({ signal }) => listarServiciosActivos(signal),
+    enabled: habilitado,
+  });
+}
+
+// Los paquetes muestran nombre, precio y estado de sus servicios: se refrescan juntos.
 function useInvalidarServicios() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: CLAVE_SERVICIOS });
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: CLAVE_SERVICIOS }),
+      queryClient.invalidateQueries({ queryKey: CLAVE_PAQUETES }),
+    ]);
 }
 
 export function useCrearServicio() {

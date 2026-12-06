@@ -1,34 +1,34 @@
 import { ImagePlus, RefreshCw, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState, type DragEvent } from 'react';
-import { Alert } from '../../components/ui/Alert';
-import { Button } from '../../components/ui/Button';
-import { urlArchivoPublico } from '../../config/env';
-import { imagenServicioSchema } from '../../schemas/servicios.schema';
-import { ACEPTAR_IMAGEN_CATALOGO, formatearTamano } from '../../utils/archivos';
-import { cn } from '../../utils/cn';
+import { Alert } from './ui/Alert';
+import { Button } from './ui/Button';
+import { urlArchivoPublico } from '../config/env';
+import { imagenCatalogoSchema } from '../schemas/catalogo.schema';
+import { ACEPTAR_IMAGEN_CATALOGO, formatearTamano } from '../utils/archivos';
+import { cn } from '../utils/cn';
 
-// Estado de la imagen dentro del formulario. Los cambios se envían al guardar el servicio.
+// Estado de la imagen dentro del formulario. Los cambios se envían al guardar el formulario.
 export type ImagenFormulario =
   | { tipo: 'actual'; url: string }
   | { tipo: 'nueva'; archivo: File }
   | { tipo: 'ninguna' };
 
-interface SeccionImagenServicioProps {
+interface SeccionImagenCatalogoProps {
   valor: ImagenFormulario;
   onCambiar: (valor: ImagenFormulario) => void;
   // URL de la imagen guardada (para poder deshacer un cambio).
   urlGuardada: string | null;
-  nombreServicio: string;
+  nombreElemento: string;
   deshabilitado?: boolean;
 }
 
-export function SeccionImagenServicio({
+export function SeccionImagenCatalogo({
   valor,
   onCambiar,
   urlGuardada,
-  nombreServicio,
+  nombreElemento,
   deshabilitado = false,
-}: SeccionImagenServicioProps) {
+}: SeccionImagenCatalogoProps) {
   const selector = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [arrastrando, setArrastrando] = useState(false);
@@ -52,7 +52,7 @@ export function SeccionImagenServicio({
   function alElegir(archivo: File | undefined) {
     if (selector.current) selector.current.value = '';
     if (!archivo) return;
-    const validacion = imagenServicioSchema.safeParse(archivo);
+    const validacion = imagenCatalogoSchema.safeParse(archivo);
     if (!validacion.success) {
       setError(validacion.error.issues[0]?.message ?? 'La imagen no es válida');
       return;
@@ -109,7 +109,7 @@ export function SeccionImagenServicio({
           {urlMostrada ? (
             <img
               src={urlMostrada}
-              alt={`Vista previa de la imagen de ${nombreServicio || 'el servicio'}`}
+              alt={`Vista previa de la imagen de ${nombreElemento || 'este elemento'}`}
               className="size-full object-cover"
             />
           ) : (
