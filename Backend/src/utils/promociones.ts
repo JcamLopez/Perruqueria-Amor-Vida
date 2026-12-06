@@ -82,6 +82,17 @@ export function esAplicable(promocion: PromocionEvaluable, item: ItemEvaluable, 
   return item.activo && cubreItem(promocion, item) && estaVigente(promocion, instante);
 }
 
+// Texto que se congela en la orden o la venta para saber qué promoción se aplicó.
+export function textoPromocion(promocion: BeneficioPromocion & { nombre: string }): string {
+  const beneficio =
+    promocion.tipoDescuento === 'DOS_POR_UNO'
+      ? '2x1'
+      : promocion.tipoDescuento === 'PORCENTAJE'
+        ? `${promocion.valor.toNumber()} %`
+        : `precio fijo ${promocion.valor.toNumber()}`;
+  return `${promocion.nombre} (${beneficio})`;
+}
+
 function calcularMontoDescuento(
   beneficio: BeneficioPromocion,
   precioUnitario: Prisma.Decimal,

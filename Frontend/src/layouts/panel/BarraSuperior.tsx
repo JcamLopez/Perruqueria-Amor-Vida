@@ -15,7 +15,7 @@ export function BarraSuperior({ onAbrirMenu, onCerrarSesion, cerrandoSesion }: B
   if (!usuario) return null;
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-borde bg-superficie/95 px-3 backdrop-blur sm:px-5 lg:justify-end lg:px-8">
+    <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-borde bg-superficie/95 px-3 backdrop-blur sm:px-5 lg:justify-end lg:px-8 print:hidden">
       <button
         type="button"
         onClick={onAbrirMenu}

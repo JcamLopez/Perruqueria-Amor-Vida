@@ -66,6 +66,15 @@ function traducirErrorPrisma(error: Prisma.PrismaClientKnownRequestError): Respu
           detalles: error.meta,
         },
       };
+    case 'P2034':
+      return {
+        status: 409,
+        cuerpo: {
+          ok: false,
+          codigo: 'CONFLICTO_CONCURRENTE',
+          mensaje: 'Otra operación modificó los mismos datos al mismo tiempo. Inténtalo de nuevo',
+        },
+      };
     default:
       return null;
   }
