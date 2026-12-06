@@ -41,3 +41,15 @@ export function hoyCalendario(): string {
   const dia = String(hoy.getDate()).padStart(2, '0');
   return `${hoy.getFullYear()}-${mes}-${dia}`;
 }
+
+// Instante → "AAAA-MM-DDTHH:mm" en hora local, para un input datetime-local.
+export function aEntradaFechaHora(fecha: Date): string {
+  const dos = (numero: number) => String(numero).padStart(2, '0');
+  return `${fecha.getFullYear()}-${dos(fecha.getMonth() + 1)}-${dos(fecha.getDate())}T${dos(fecha.getHours())}:${dos(fecha.getMinutes())}`;
+}
+
+// Valor de un input datetime-local → instante ISO; undefined si está incompleto.
+export function deEntradaFechaHora(valor: string): string | undefined {
+  const fecha = new Date(valor);
+  return valor === '' || Number.isNaN(fecha.getTime()) ? undefined : fecha.toISOString();
+}

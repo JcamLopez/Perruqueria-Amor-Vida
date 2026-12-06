@@ -16,6 +16,7 @@ import { CambiarEstadoMascotaDialog } from '../../features/mascotas/CambiarEstad
 import { MascotaFormModal } from '../../features/mascotas/MascotaFormModal';
 import { SeccionConsentimiento } from '../../features/mascotas/SeccionConsentimiento';
 import { textoEdad } from '../../features/mascotas/textoEdad';
+import { HistorialOrdenes } from '../../features/ordenes/HistorialOrdenes';
 import { useMascota } from '../../hooks/useMascotas';
 import { usePermiso } from '../../hooks/usePermiso';
 import { extraerCodigoError, extraerMensajeError } from '../../services/api';
@@ -129,6 +130,8 @@ function ContenidoFicha({ mascota }: { mascota: Mascota }) {
 
         <SeccionConsentimiento mascota={mascota} />
       </div>
+
+      <HistorialOrdenes origen="mascotas" id={mascota.id} />
 
       <MascotaFormModal abierto={editando} mascota={mascota} onCerrar={() => setEditando(false)} />
       <CambiarEstadoMascotaDialog mascota={cambiandoEstado ? mascota : null} onCerrar={() => setCambiandoEstado(false)} />

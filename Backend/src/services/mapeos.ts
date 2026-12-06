@@ -1,7 +1,8 @@
-import { Prisma, type Especie, type Promocion, type TemperamentoMascota } from '@prisma/client';
+import { Prisma, type Especie, type OrdenServicio, type Promocion, type TemperamentoMascota, type TipoItemOrden } from '@prisma/client';
 import { URL_IMAGENES_CATALOGO } from '../config/multer.js';
 import { tipoPorExtension } from '../utils/archivos.js';
 import { calcularEdad, formatearFechaCalendario } from '../utils/edad.js';
+import { calcularLinea, calcularTotales, esEditable, leerIncluidos, transicionesDesde, type LineaMonetaria } from '../utils/ordenes.js';
 import { estadoVigencia, estaVigente, fechaADia } from '../utils/promociones.js';
 
 // Transforman entidades de Prisma a la forma pública de la API.
@@ -253,5 +254,91 @@ export function mapearPromocion(promocion: Promocion, item: ItemPromocion | null
     vigente: estaVigente(promocion) && !itemInactivo,
     visiblePublico: promocion.visiblePublico,
     activo: promocion.activo,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Órdenes de servicio
+// ---------------------------------------------------------------------------
+
+export type LineaOrden = LineaMonetaria & {
+  tipoItem: TipoItemOrden;
+  referenciaId: number;
+  descripcion: string;
+  promocionId: number | null;
+  promocionDescripcion: string | null;
+  incluye: string | null;
+};
+
+export function mapearLineaOrden(linea: LineaOrden) {
+  const montos = calcularLinea(linea);
+  return {
+    tipo: linea.tipoItem,
+    referenciaId: linea.referenciaId,
+    descripcion: linea.descripcion,
+    // Servicios que trae la línea de un paquete.
+    incluye: leerIncluidos(linea.incluye),
+    cantidad: linea.cantidad,
+    precioUnitario: linea.precioAplicado.toNumber(),
+    subtotal: montos.subtotal.toNumber(),
+    descuento: montos.descuento.toNumber(),
+    total: montos.total.toNumber(),
+    promocionId: linea.promocionId,
+    promocionDescripcion: linea.promocionDescripcion,
+  };
+}
+
+export function mapearTotales(lineas: readonly LineaMonetaria[]) {
+  const totales = calcularTotales(lineas);
+  return {
+    subtotal: totales.subtotal.toNumber(),
+    descuentoTotal: totales.descuento.toNumber(),
+    total: totales.total.toNumber(),
+  };
+}
+
+export function mapearMascotaOrden(mascota: MascotaPlana & { propietario: PropietarioResumen }) {
+  return {
+    id: mascota.id,
+    nombre: mascota.nombre,
+    especie: mascota.especie,
+    raza: mascota.raza,
+    esBravo: mascota.esBravo,
+    // Notas de manejo de la ficha.
+    descripcion: mascota.descripcion,
+    activo: mascota.activo,
+    tieneConsentimiento: mascota.consentimientoRuta !== null,
+    propietario: {
+      id: mascota.propietario.id,
+      nombreCompleto: mascota.propietario.nombreCompleto,
+      documento: mascota.propietario.documento,
+      telefono: mascota.propietario.telefono,
+    },
+  };
+}
+
+export function mapearOrden(
+  orden: OrdenServicio & {
+    detalles: Array<LineaOrden & { id: number }>;
+    usuario: { id: number; nombreCompleto: string };
+    mascota: MascotaPlana & { propietario: PropietarioResumen };
+  },
+) {
+  const { propietario, ...mascota } = mapearMascotaOrden(orden.mascota);
+  return {
+    id: orden.id,
+    fechaAtencion: orden.fechaAtencion,
+    estado: orden.estado,
+    editable: esEditable(orden.estado) && orden.ventaId === null,
+    transiciones: transicionesDesde(orden.estado),
+    observaciones: orden.observaciones,
+    registradaPor: orden.usuario,
+    // El cobro llega con el módulo de ventas (Fase 3).
+    cobrada: orden.ventaId !== null,
+    mascota,
+    propietario,
+    faltaConsentimiento: !mascota.tieneConsentimiento,
+    items: orden.detalles.map((detalle) => ({ id: detalle.id, ...mapearLineaOrden(detalle) })),
+    ...mapearTotales(orden.detalles),
   };
 }

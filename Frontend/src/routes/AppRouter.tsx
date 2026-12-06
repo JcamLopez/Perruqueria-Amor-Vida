@@ -6,6 +6,9 @@ import { NoEncontradoPage } from '../pages/NoEncontradoPage';
 import { InicioPanelPage } from '../pages/panel/InicioPanelPage';
 import { MascotaFichaPage } from '../pages/panel/MascotaFichaPage';
 import { MascotasPage } from '../pages/panel/MascotasPage';
+import { OrdenDetallePage } from '../pages/panel/OrdenDetallePage';
+import { OrdenesPage } from '../pages/panel/OrdenesPage';
+import { OrdenFormPage } from '../pages/panel/OrdenFormPage';
 import { PaquetesPage } from '../pages/panel/PaquetesPage';
 import { PromocionesPage } from '../pages/panel/PromocionesPage';
 import { PropietarioDetallePage } from '../pages/panel/PropietarioDetallePage';
@@ -77,6 +80,38 @@ const router = createBrowserRouter([
         element: (
           <ProtectedRoute permiso={PERMISOS.mascotasGestionar}>
             <MascotaFichaPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'ordenes',
+        element: (
+          <ProtectedRoute permiso={PERMISOS.ordenesGestionar}>
+            <OrdenesPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'ordenes/nueva',
+        element: (
+          <ProtectedRoute permiso={PERMISOS.ordenesGestionar}>
+            <OrdenFormPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'ordenes/:id',
+        element: (
+          <ProtectedRoute permiso={PERMISOS.ordenesGestionar}>
+            <OrdenDetallePage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'ordenes/:id/editar',
+        element: (
+          <ProtectedRoute permiso={PERMISOS.ordenesGestionar}>
+            <OrdenFormPage />
           </ProtectedRoute>
         ),
       },

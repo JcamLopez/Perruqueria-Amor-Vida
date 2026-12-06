@@ -8,7 +8,7 @@ import {
   subirConsentimiento,
 } from '../services/mascotas.service';
 import type { FiltrosMascotas, MascotaPayload } from '../types/mascotas.types';
-import { CLAVE_MASCOTAS, CLAVE_PROPIETARIOS } from './clavesConsulta';
+import { CLAVE_MASCOTAS, CLAVE_ORDENES, CLAVE_PROPIETARIOS } from './clavesConsulta';
 
 
 export function useMascotas(filtros: FiltrosMascotas) {
@@ -27,13 +27,14 @@ export function useMascota(id: number) {
   });
 }
 
-// Las mascotas cambian el conteo y la lista que muestra cada propietario.
+// Las mascotas cambian lo que muestran sus propietarios y las órdenes (alertas y consentimiento).
 function useAlCambiarMascota() {
   const queryClient = useQueryClient();
   return async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: CLAVE_MASCOTAS }),
       queryClient.invalidateQueries({ queryKey: CLAVE_PROPIETARIOS }),
+      queryClient.invalidateQueries({ queryKey: CLAVE_ORDENES }),
     ]);
   };
 }

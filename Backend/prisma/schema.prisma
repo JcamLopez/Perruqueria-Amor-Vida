@@ -309,7 +309,16 @@ model OrdenDetalle {
   // Referencia polimórfica (servicio o paquete según tipo_item); sin FK en BD.
   referenciaId    Int            @map("referencia_id")
   descripcion     String         @db.VarChar(150)
+  // Precio unitario de catálogo congelado al agregar la línea.
   precioAplicado  Decimal        @map("precio_aplicado") @db.Decimal(12, 2)
+  cantidad        Int            @default(1)
+  // Descuento total de la línea, congelado. Total = precioAplicado * cantidad - descuentoAplicado.
+  descuentoAplicado    Decimal   @default(0) @map("descuento_aplicado") @db.Decimal(12, 2)
+  // Promoción aplicada; sin FK: la descripción congelada conserva el historial.
+  promocionId          Int?      @map("promocion_id")
+  promocionDescripcion String?   @map("promocion_descripcion") @db.VarChar(180)
+  // Servicios que traía el paquete al agregarlo.
+  incluye              String?   @db.Text
 
   orden           OrdenServicio  @relation(fields: [ordenId], references: [id], onDelete: Cascade)
 

@@ -75,7 +75,7 @@ export const NAVEGACION_PANEL: ItemNavegacion[] = [
     ruta: '/panel/ordenes',
     icono: ClipboardList,
     permisos: [PERMISOS.ordenesGestionar],
-    disponible: false,
+    disponible: true,
   },
   {
     etiqueta: 'Servicios',
