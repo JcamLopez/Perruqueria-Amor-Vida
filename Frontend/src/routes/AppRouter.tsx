@@ -3,6 +3,7 @@ import { PERMISOS } from '../config/permisos';
 import { PanelLayout } from '../layouts/PanelLayout';
 import { LoginPage } from '../pages/LoginPage';
 import { NoEncontradoPage } from '../pages/NoEncontradoPage';
+import { CategoriasPage } from '../pages/panel/CategoriasPage';
 import { InicioPanelPage } from '../pages/panel/InicioPanelPage';
 import { MascotaFichaPage } from '../pages/panel/MascotaFichaPage';
 import { MascotasPage } from '../pages/panel/MascotasPage';
@@ -10,6 +11,7 @@ import { OrdenDetallePage } from '../pages/panel/OrdenDetallePage';
 import { OrdenesPage } from '../pages/panel/OrdenesPage';
 import { OrdenFormPage } from '../pages/panel/OrdenFormPage';
 import { PaquetesPage } from '../pages/panel/PaquetesPage';
+import { ProductosPage } from '../pages/panel/ProductosPage';
 import { PromocionesPage } from '../pages/panel/PromocionesPage';
 import { PropietarioDetallePage } from '../pages/panel/PropietarioDetallePage';
 import { PropietariosPage } from '../pages/panel/PropietariosPage';
@@ -112,6 +114,24 @@ const router = createBrowserRouter([
         element: (
           <ProtectedRoute permiso={PERMISOS.ordenesGestionar}>
             <OrdenFormPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'productos',
+        element: (
+          <ProtectedRoute
+            algunPermiso={[PERMISOS.productosVer, PERMISOS.productosGestionar, PERMISOS.categoriasGestionar]}
+          >
+            <ProductosPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'productos/categorias',
+        element: (
+          <ProtectedRoute permiso={PERMISOS.categoriasGestionar}>
+            <CategoriasPage />
           </ProtectedRoute>
         ),
       },

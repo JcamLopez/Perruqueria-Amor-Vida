@@ -20,6 +20,7 @@ import type { AlcancePromocion, Promocion, TipoDescuento } from '../../types/pro
 import { aplicarErroresServidor } from '../../utils/erroresFormulario';
 import { ayudaPrecio } from '../../utils/moneda';
 import { SelectorItemPromocion } from './SelectorItemPromocion';
+import { SelectorProductoPromocion } from './SelectorProductoPromocion';
 
 const CAMPOS = [
   'nombre',
@@ -51,12 +52,8 @@ const LONGITUD_DESCRIPCION = 1000;
 
 const OPCIONES_TIPO = Object.entries(TIPOS_DESCUENTO).map(([valor, etiqueta]) => ({ valor, etiqueta }));
 
-// "Producto" solo queda habilitado si la promoción ya apunta a uno (creada por la API).
-function opcionesAlcance(tipo: TipoDescuento, esDeProducto: boolean) {
+function opcionesAlcance(tipo: TipoDescuento) {
   return (Object.entries(ALCANCES_PROMOCION) as Array<[AlcancePromocion, string]>).map(([valor, etiqueta]) => {
-    if (valor === 'PRODUCTO') {
-      return { valor, etiqueta: `${etiqueta} (disponible con el módulo de inventario, Fase 3)`, deshabilitada: !esDeProducto };
-    }
     const soloPorcentaje = valor === 'GENERAL' && tipo !== 'PORCENTAJE';
     return { valor, etiqueta: soloPorcentaje ? `${etiqueta} (solo porcentaje)` : etiqueta, deshabilitada: soloPorcentaje };
   });
@@ -203,7 +200,7 @@ export function PromocionFormModal({ abierto, promocion, onCerrar }: PromocionFo
 
         <Select
           etiqueta="Aplica a"
-          opciones={opcionesAlcance(tipo, promocion?.aplicaA === 'PRODUCTO')}
+          opciones={opcionesAlcance(tipo)}
           error={errors.aplicaA?.message}
           {...register('aplicaA', { onChange: alCambiarAlcance })}
         />
@@ -226,9 +223,19 @@ export function PromocionFormModal({ abierto, promocion, onCerrar }: PromocionFo
           />
         )}
         {aplicaA === 'PRODUCTO' && (
-          <Alert tono="info">
-            Aplica al producto «{itemGuardado?.nombre ?? 'sin nombre'}». Podrás cambiarlo con el módulo de inventario.
-          </Alert>
+          <Controller
+            control={control}
+            name="referenciaId"
+            render={({ field }) => (
+              <SelectorProductoPromocion
+                seleccionId={field.value}
+                itemGuardado={itemGuardado}
+                onSeleccionar={(item) => field.onChange(item?.id ?? null)}
+                error={errors.referenciaId?.message}
+                deshabilitado={isSubmitting}
+              />
+            )}
+          />
         )}
         {itemGuardado && !itemGuardado.activo && (
           <Alert tono="error">

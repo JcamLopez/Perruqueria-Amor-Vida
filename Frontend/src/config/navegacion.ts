@@ -102,12 +102,12 @@ export const NAVEGACION_PANEL: ItemNavegacion[] = [
     disponible: true,
   },
   {
-    etiqueta: 'Inventario',
-    descripcion: 'Productos, categorías y stock',
-    ruta: '/panel/inventario',
+    etiqueta: 'Productos',
+    descripcion: 'Precios, existencias y categorías',
+    ruta: '/panel/productos',
     icono: Package,
     permisos: [PERMISOS.productosVer, PERMISOS.productosGestionar, PERMISOS.categoriasGestionar],
-    disponible: false,
+    disponible: true,
   },
   {
     etiqueta: 'Ventas',

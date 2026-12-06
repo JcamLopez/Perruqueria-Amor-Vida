@@ -1,7 +1,17 @@
-import { Prisma, type Especie, type OrdenServicio, type Promocion, type TemperamentoMascota, type TipoItemOrden } from '@prisma/client';
+import {
+  Prisma,
+  type CategoriaProducto,
+  type Especie,
+  type OrdenServicio,
+  type Producto,
+  type Promocion,
+  type TemperamentoMascota,
+  type TipoItemOrden,
+} from '@prisma/client';
 import { URL_IMAGENES_CATALOGO } from '../config/multer.js';
 import { tipoPorExtension } from '../utils/archivos.js';
 import { calcularEdad, formatearFechaCalendario } from '../utils/edad.js';
+import { calcularAlertas } from '../utils/inventario.js';
 import { calcularLinea, calcularTotales, esEditable, leerIncluidos, transicionesDesde, type LineaMonetaria } from '../utils/ordenes.js';
 import { estadoVigencia, estaVigente, fechaADia } from '../utils/promociones.js';
 
@@ -340,5 +350,38 @@ export function mapearOrden(
     faltaConsentimiento: !mascota.tieneConsentimiento,
     items: orden.detalles.map((detalle) => ({ id: detalle.id, ...mapearLineaOrden(detalle) })),
     ...mapearTotales(orden.detalles),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Inventario
+// ---------------------------------------------------------------------------
+
+export function mapearCategoria(categoria: CategoriaProducto & { _count?: { productos: number } }) {
+  return {
+    id: categoria.id,
+    nombre: categoria.nombre,
+    descripcion: categoria.descripcion,
+    activo: categoria.activo,
+    // Solo viaja cuando se pide el conteo.
+    totalProductos: categoria._count?.productos,
+  };
+}
+
+export function mapearProducto(producto: Producto & { categoria: CategoriaProducto }) {
+  return {
+    id: producto.id,
+    nombre: producto.nombre,
+    descripcion: producto.descripcion,
+    categoriaId: producto.categoriaId,
+    categoria: { id: producto.categoria.id, nombre: producto.categoria.nombre, activo: producto.categoria.activo },
+    precioVenta: producto.precioVenta.toNumber(),
+    stockActual: producto.stockActual,
+    stockMinimo: producto.stockMinimo,
+    fechaVencimiento: producto.fechaVencimiento ? fechaADia(producto.fechaVencimiento) : null,
+    imagenUrl: producto.imagenUrl ? `${URL_IMAGENES_CATALOGO}/${producto.imagenUrl}` : null,
+    visiblePublico: producto.visiblePublico,
+    activo: producto.activo,
+    alertas: calcularAlertas(producto),
   };
 }

@@ -6,7 +6,7 @@ import {
   listarPromociones,
 } from '../services/promociones.service';
 import type { FiltrosPromociones, PromocionPayload } from '../types/promociones.types';
-import { CLAVE_PAQUETES, CLAVE_PROMOCIONES, CLAVE_SERVICIOS } from './clavesConsulta';
+import { CLAVE_PAQUETES, CLAVE_PRODUCTOS, CLAVE_PROMOCIONES, CLAVE_SERVICIOS } from './clavesConsulta';
 
 export function usePromociones(filtros: FiltrosPromociones) {
   return useQuery({
@@ -21,7 +21,7 @@ function useInvalidarPromociones() {
   const queryClient = useQueryClient();
   return () =>
     Promise.all(
-      [CLAVE_PROMOCIONES, CLAVE_SERVICIOS, CLAVE_PAQUETES].map((queryKey) =>
+      [CLAVE_PROMOCIONES, CLAVE_SERVICIOS, CLAVE_PAQUETES, CLAVE_PRODUCTOS].map((queryKey) =>
         queryClient.invalidateQueries({ queryKey }),
       ),
     );
