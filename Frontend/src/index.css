@@ -1,1 +1,116 @@
+@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource-variable/plus-jakarta-sans/wght.css";
 @import "tailwindcss";
+
+/*
+ * Identidad visual "Boutique limpia y cálida".
+ * Todos los colores del panel salen de estos tokens; no usar hex sueltos en componentes.
+ */
+@theme {
+  --color-marca-50: #f4eef9;
+  --color-marca-100: #e9ddf3;
+  --color-marca-700: #5b1f82;
+  --color-marca-800: #461666;
+
+  --color-acento-50: #fdf2f8;
+  --color-acento-200: #f8c6dc;
+  --color-acento-500: #e9468a;
+
+  --color-fondo: #faf8fc;
+  --color-superficie: #ffffff;
+  --color-borde: #eae4f2;
+  --color-texto: #1e1826;
+  --color-texto-suave: #6b6277;
+
+  --color-peligro: #dc2626;
+  --color-peligro-50: #fef2f2;
+  --color-exito: #15803d;
+  --color-exito-50: #f0fdf4;
+
+  --font-marca: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.375rem;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.625rem;
+  --text-xl--line-height: 2rem;
+  --text-2xl: 2rem;
+  --text-2xl--line-height: 2.375rem;
+
+  --radius-control: 10px;
+  --radius-tarjeta: 16px;
+  --radius-modal: 20px;
+
+  --shadow-suave: 0 1px 2px rgb(91 31 130 / 0.04), 0 4px 16px rgb(91 31 130 / 0.06);
+
+  --animate-latido: latido 1.2s ease-in-out infinite;
+  --animate-entrada-modal: entrada-modal 160ms ease-out;
+  --animate-entrada-drawer: entrada-drawer 200ms ease-out;
+  --animate-entrada-toast: entrada-toast 200ms ease-out;
+
+  @keyframes latido {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.18); opacity: 0.75; }
+  }
+  @keyframes entrada-modal {
+    from { opacity: 0; transform: translateY(8px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes entrada-drawer {
+    from { transform: translateX(-100%); }
+    to { transform: none; }
+  }
+  @keyframes entrada-toast {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+@layer base {
+  html {
+    background-color: var(--color-fondo);
+    color: var(--color-texto);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    min-height: 100dvh;
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-marca);
+    letter-spacing: -0.01em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-acento-500);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Firma visual: la "costura punteada" del logo. */
+@utility costura {
+  height: 4px;
+  background-image: radial-gradient(circle, var(--color-acento-500) 1.5px, transparent 2px);
+  background-size: 10px 4px;
+  background-repeat: repeat-x;
+  background-position: left center;
+}

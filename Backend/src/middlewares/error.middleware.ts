@@ -1,7 +1,9 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { Prisma } from '@prisma/client';
+import multer from 'multer';
 import { ZodError } from 'zod';
 import { AppError, NotFoundError, type DetalleValidacion } from '../errors/index.js';
+import { CAMPO_ARCHIVO_CONSENTIMIENTO, LIMITES_POR_CAMPO } from '../config/multer.js';
 
 interface RespuestaError {
   status: number;
@@ -69,6 +71,38 @@ function traducirErrorPrisma(error: Prisma.PrismaClientKnownRequestError): Respu
   }
 }
 
+// Errores lanzados por multer al recibir archivos (tamaño, cantidad o campo inesperado).
+// campoEsperado: campo declarado por la ruta (ver recibirArchivo en config/multer.ts).
+function traducirErrorMulter(error: multer.MulterError, campoEsperado: string): RespuestaError {
+  if (error.code === 'LIMIT_FILE_SIZE') {
+    const limite = LIMITES_POR_CAMPO[campoEsperado];
+    return {
+      status: 413,
+      cuerpo: {
+        ok: false,
+        codigo: 'ARCHIVO_DEMASIADO_GRANDE',
+        mensaje: limite
+          ? `El archivo supera el tamaño máximo permitido de ${limite}`
+          : 'El archivo supera el tamaño máximo permitido',
+      },
+    };
+  }
+
+  const mensajes: Partial<Record<multer.ErrorCode, string>> = {
+    LIMIT_FILE_COUNT: 'Solo se permite enviar un archivo',
+    LIMIT_UNEXPECTED_FILE: `Envía el archivo en el campo "${campoEsperado}"`,
+    LIMIT_FIELD_COUNT: 'No se permiten campos adicionales junto al archivo',
+  };
+  return {
+    status: 400,
+    cuerpo: {
+      ok: false,
+      codigo: 'CARGA_ARCHIVO_INVALIDA',
+      mensaje: mensajes[error.code] ?? 'La carga del archivo no es válida',
+    },
+  };
+}
+
 function esErrorHttpPublico(error: unknown): error is { status: number; expose: true; message: string } {
   return (
     typeof error === 'object' &&
@@ -82,7 +116,7 @@ function esErrorHttpPublico(error: unknown): error is { status: number; expose: 
   );
 }
 
-function normalizarError(error: unknown): RespuestaError {
+function normalizarError(error: unknown, campoArchivo: string): RespuestaError {
   if (error instanceof AppError) {
     const detalles = error.detalles;
     return {
@@ -98,6 +132,10 @@ function normalizarError(error: unknown): RespuestaError {
 
   if (error instanceof ZodError) {
     return traducirErrorZod(error);
+  }
+
+  if (error instanceof multer.MulterError) {
+    return traducirErrorMulter(error, campoArchivo);
   }
 
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
@@ -134,10 +172,17 @@ function normalizarError(error: unknown): RespuestaError {
 }
 
 export const errorMiddleware: ErrorRequestHandler = (error: unknown, _req, res, _next) => {
-  if (!(error instanceof AppError) && !(error instanceof ZodError) && !esErrorHttpPublico(error)) {
+  if (
+    !(error instanceof AppError) &&
+    !(error instanceof ZodError) &&
+    !(error instanceof multer.MulterError) &&
+    !esErrorHttpPublico(error)
+  ) {
     console.error(error);
   }
 
-  const respuesta = normalizarError(error);
+  const campoLocal: unknown = res.locals.campoArchivo;
+  const campoArchivo = typeof campoLocal === 'string' ? campoLocal : CAMPO_ARCHIVO_CONSENTIMIENTO;
+  const respuesta = normalizarError(error, campoArchivo);
   res.status(respuesta.status).json(respuesta.cuerpo);
 };

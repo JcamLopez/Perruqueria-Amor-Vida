@@ -1,0 +1,344 @@
+import { Prisma, type Especie, type OrdenServicio, type Promocion, type TemperamentoMascota, type TipoItemOrden } from '@prisma/client';
+import { URL_IMAGENES_CATALOGO } from '../config/multer.js';
+import { tipoPorExtension } from '../utils/archivos.js';
+import { calcularEdad, formatearFechaCalendario } from '../utils/edad.js';
+import { calcularLinea, calcularTotales, esEditable, leerIncluidos, transicionesDesde, type LineaMonetaria } from '../utils/ordenes.js';
+import { estadoVigencia, estaVigente, fechaADia } from '../utils/promociones.js';
+
+// Transforman entidades de Prisma a la forma pública de la API.
+// Nunca incluyen passwordHash ni rutas internas de archivos.
+
+export interface UsuarioConRol {
+  id: number;
+  nombreCompleto: string;
+  correo: string;
+  activo: boolean;
+  creadoEn: Date;
+  rol: { id: number; nombre: string; esSistema: boolean; activo: boolean };
+}
+
+export interface PermisoPlano {
+  id: number;
+  clave: string;
+  modulo: string;
+  descripcion: string;
+}
+
+export interface RolConPermisos {
+  id: number;
+  nombre: string;
+  descripcion: string | null;
+  esSistema: boolean;
+  activo: boolean;
+  permisos: Array<{ permiso: PermisoPlano }>;
+}
+
+export function mapearUsuario(usuario: UsuarioConRol) {
+  return {
+    id: usuario.id,
+    nombreCompleto: usuario.nombreCompleto,
+    correo: usuario.correo,
+    activo: usuario.activo,
+    creadoEn: usuario.creadoEn,
+    rol: {
+      id: usuario.rol.id,
+      nombre: usuario.rol.nombre,
+      esSistema: usuario.rol.esSistema,
+      activo: usuario.rol.activo,
+    },
+  };
+}
+
+export function mapearRol(rol: RolConPermisos) {
+  return {
+    id: rol.id,
+    nombre: rol.nombre,
+    descripcion: rol.descripcion,
+    esSistema: rol.esSistema,
+    activo: rol.activo,
+    permisos: rol.permisos.map((relacion) => relacion.permiso),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Propietarios y mascotas
+// ---------------------------------------------------------------------------
+
+export interface PropietarioPlano {
+  id: number;
+  documento: string;
+  nombreCompleto: string;
+  telefono: string;
+  correo: string | null;
+  direccion: string | null;
+  activo: boolean;
+  creadoEn: Date;
+  actualizadoEn: Date;
+}
+
+export interface MascotaPlana {
+  id: number;
+  propietarioId: number;
+  nombre: string;
+  especie: Especie;
+  raza: string | null;
+  fechaNacimiento: Date | null;
+  edadManual: string | null;
+  temperamento: TemperamentoMascota;
+  esBravo: boolean;
+  descripcion: string | null;
+  consentimientoRuta: string | null;
+  consentimientoFecha: Date | null;
+  activo: boolean;
+  creadoEn: Date;
+  actualizadoEn: Date;
+}
+
+export interface PropietarioResumen {
+  id: number;
+  documento: string;
+  nombreCompleto: string;
+  telefono: string;
+  activo: boolean;
+}
+
+export function mapearPropietario(propietario: PropietarioPlano) {
+  return {
+    id: propietario.id,
+    documento: propietario.documento,
+    nombreCompleto: propietario.nombreCompleto,
+    telefono: propietario.telefono,
+    correo: propietario.correo,
+    direccion: propietario.direccion,
+    activo: propietario.activo,
+    creadoEn: propietario.creadoEn,
+    actualizadoEn: propietario.actualizadoEn,
+  };
+}
+
+// Estado público del consentimiento: nunca expone la ruta interna del archivo.
+export function mapearEstadoConsentimiento(mascota: Pick<MascotaPlana, 'consentimientoRuta' | 'consentimientoFecha'>) {
+  const ruta = mascota.consentimientoRuta;
+  return {
+    tieneConsentimiento: ruta !== null,
+    fechaCarga: ruta !== null ? mascota.consentimientoFecha : null,
+    tipo: ruta !== null ? tipoPorExtension(ruta) : null,
+  };
+}
+
+// Ficha de mascota sin datos del propietario (para el detalle del propietario).
+export function mapearMascotaResumen(mascota: MascotaPlana) {
+  return {
+    id: mascota.id,
+    propietarioId: mascota.propietarioId,
+    nombre: mascota.nombre,
+    especie: mascota.especie,
+    raza: mascota.raza,
+    fechaNacimiento: mascota.fechaNacimiento ? formatearFechaCalendario(mascota.fechaNacimiento) : null,
+    edadManual: mascota.edadManual,
+    edad: mascota.fechaNacimiento ? calcularEdad(mascota.fechaNacimiento) : null,
+    temperamento: mascota.temperamento,
+    esBravo: mascota.esBravo,
+    descripcion: mascota.descripcion,
+    activo: mascota.activo,
+    consentimiento: mapearEstadoConsentimiento(mascota),
+    creadoEn: mascota.creadoEn,
+    actualizadoEn: mascota.actualizadoEn,
+  };
+}
+
+export function mapearMascota(mascota: MascotaPlana & { propietario: PropietarioResumen }) {
+  return {
+    ...mapearMascotaResumen(mascota),
+    propietario: {
+      id: mascota.propietario.id,
+      documento: mascota.propietario.documento,
+      nombreCompleto: mascota.propietario.nombreCompleto,
+      telefono: mascota.propietario.telefono,
+      activo: mascota.propietario.activo,
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Catálogo de servicios
+// ---------------------------------------------------------------------------
+
+export interface ServicioPlano {
+  id: number;
+  nombre: string;
+  descripcion: string | null;
+  precio: Prisma.Decimal;
+  imagenUrl: string | null;
+  visiblePublico: boolean;
+  activo: boolean;
+}
+
+// imagenUrl guarda solo el nombre del archivo; la API devuelve su URL pública.
+export function mapearServicio(servicio: ServicioPlano) {
+  return {
+    id: servicio.id,
+    nombre: servicio.nombre,
+    descripcion: servicio.descripcion,
+    precio: servicio.precio.toNumber(),
+    imagenUrl: servicio.imagenUrl ? `${URL_IMAGENES_CATALOGO}/${servicio.imagenUrl}` : null,
+    visiblePublico: servicio.visiblePublico,
+    activo: servicio.activo,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Paquetes
+// ---------------------------------------------------------------------------
+
+export interface PaquetePlano extends ServicioPlano {
+  servicios: Array<{ servicio: ServicioPlano }>;
+}
+
+// Compara el precio especial con la suma de los precios actuales de los servicios incluidos.
+// Un ahorro negativo significa que el paquete cuesta más que comprar los servicios por separado.
+function calcularComparativo(precioPaquete: Prisma.Decimal, preciosIndividuales: Prisma.Decimal[]) {
+  const suma = preciosIndividuales.reduce(
+    (acumulado, precio) => acumulado.plus(precio),
+    new Prisma.Decimal(0),
+  );
+  const ahorro = suma.minus(precioPaquete);
+  return {
+    sumaIndividual: suma.toNumber(),
+    ahorro: ahorro.toNumber(),
+    porcentajeAhorro: suma.isZero() ? 0 : ahorro.dividedBy(suma).times(100).toDecimalPlaces(1).toNumber(),
+  };
+}
+
+export function mapearPaquete(paquete: PaquetePlano) {
+  const incluidos = paquete.servicios.map((relacion) => relacion.servicio);
+  return {
+    ...mapearServicio(paquete),
+    servicios: incluidos.map(mapearServicio),
+    tieneServiciosInactivos: incluidos.some((servicio) => !servicio.activo),
+    comparativo: calcularComparativo(
+      paquete.precio,
+      incluidos.map((servicio) => servicio.precio),
+    ),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Promociones
+// ---------------------------------------------------------------------------
+
+// Servicio, paquete o producto al que apunta una promoción.
+export interface ItemPromocion {
+  id: number;
+  nombre: string;
+  precio: Prisma.Decimal;
+  activo: boolean;
+}
+
+export function mapearPromocion(promocion: Promocion, item: ItemPromocion | null) {
+  const itemInactivo = promocion.aplicaA !== 'GENERAL' && !item?.activo;
+  return {
+    id: promocion.id,
+    nombre: promocion.nombre,
+    descripcion: promocion.descripcion,
+    tipoDescuento: promocion.tipoDescuento,
+    valor: promocion.tipoDescuento === 'DOS_POR_UNO' ? null : promocion.valor.toNumber(),
+    aplicaA: promocion.aplicaA,
+    referenciaId: promocion.referenciaId,
+    item: item ? { id: item.id, nombre: item.nombre, precio: item.precio.toNumber(), activo: item.activo } : null,
+    itemInactivo,
+    fechaInicio: promocion.fechaInicio ? fechaADia(promocion.fechaInicio) : null,
+    fechaFin: promocion.fechaFin ? fechaADia(promocion.fechaFin) : null,
+    estadoVigencia: estadoVigencia(promocion),
+    // true solo si hoy se puede cobrar: activa, dentro de fechas y con su ítem disponible.
+    vigente: estaVigente(promocion) && !itemInactivo,
+    visiblePublico: promocion.visiblePublico,
+    activo: promocion.activo,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Órdenes de servicio
+// ---------------------------------------------------------------------------
+
+export type LineaOrden = LineaMonetaria & {
+  tipoItem: TipoItemOrden;
+  referenciaId: number;
+  descripcion: string;
+  promocionId: number | null;
+  promocionDescripcion: string | null;
+  incluye: string | null;
+};
+
+export function mapearLineaOrden(linea: LineaOrden) {
+  const montos = calcularLinea(linea);
+  return {
+    tipo: linea.tipoItem,
+    referenciaId: linea.referenciaId,
+    descripcion: linea.descripcion,
+    // Servicios que trae la línea de un paquete.
+    incluye: leerIncluidos(linea.incluye),
+    cantidad: linea.cantidad,
+    precioUnitario: linea.precioAplicado.toNumber(),
+    subtotal: montos.subtotal.toNumber(),
+    descuento: montos.descuento.toNumber(),
+    total: montos.total.toNumber(),
+    promocionId: linea.promocionId,
+    promocionDescripcion: linea.promocionDescripcion,
+  };
+}
+
+export function mapearTotales(lineas: readonly LineaMonetaria[]) {
+  const totales = calcularTotales(lineas);
+  return {
+    subtotal: totales.subtotal.toNumber(),
+    descuentoTotal: totales.descuento.toNumber(),
+    total: totales.total.toNumber(),
+  };
+}
+
+export function mapearMascotaOrden(mascota: MascotaPlana & { propietario: PropietarioResumen }) {
+  return {
+    id: mascota.id,
+    nombre: mascota.nombre,
+    especie: mascota.especie,
+    raza: mascota.raza,
+    esBravo: mascota.esBravo,
+    // Notas de manejo de la ficha.
+    descripcion: mascota.descripcion,
+    activo: mascota.activo,
+    tieneConsentimiento: mascota.consentimientoRuta !== null,
+    propietario: {
+      id: mascota.propietario.id,
+      nombreCompleto: mascota.propietario.nombreCompleto,
+      documento: mascota.propietario.documento,
+      telefono: mascota.propietario.telefono,
+    },
+  };
+}
+
+export function mapearOrden(
+  orden: OrdenServicio & {
+    detalles: Array<LineaOrden & { id: number }>;
+    usuario: { id: number; nombreCompleto: string };
+    mascota: MascotaPlana & { propietario: PropietarioResumen };
+  },
+) {
+  const { propietario, ...mascota } = mapearMascotaOrden(orden.mascota);
+  return {
+    id: orden.id,
+    fechaAtencion: orden.fechaAtencion,
+    estado: orden.estado,
+    editable: esEditable(orden.estado) && orden.ventaId === null,
+    transiciones: transicionesDesde(orden.estado),
+    observaciones: orden.observaciones,
+    registradaPor: orden.usuario,
+    // El cobro llega con el módulo de ventas (Fase 3).
+    cobrada: orden.ventaId !== null,
+    mascota,
+    propietario,
+    faltaConsentimiento: !mascota.tieneConsentimiento,
+    items: orden.detalles.map((detalle) => ({ id: detalle.id, ...mapearLineaOrden(detalle) })),
+    ...mapearTotales(orden.detalles),
+  };
+}

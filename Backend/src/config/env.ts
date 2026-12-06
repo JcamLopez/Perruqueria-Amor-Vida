@@ -26,10 +26,21 @@ const esquemaEntorno = z.object({
   DATABASE_URL: z
     .string({ error: 'DATABASE_URL es obligatoria' })
     .startsWith('mysql://', { error: 'DATABASE_URL debe iniciar con mysql://' }),
-  CORS_ORIGIN: z
+  FRONTEND_URL: z.url({ error: 'FRONTEND_URL debe ser una URL válida (p. ej. http://localhost:5173)' }),
+  JWT_SECRET: z
+    .string({ error: 'JWT_SECRET es obligatoria' })
+    .min(32, { error: 'JWT_SECRET debe tener al menos 32 caracteres' }),
+  JWT_EXPIRES_IN: z
     .string()
-    .default('http://localhost:5173')
-    .transform((valor) => valor.split(',').map((origen) => origen.trim()).filter(Boolean)),
+    .regex(/^\d+(s|m|h|d)$/, { error: 'JWT_EXPIRES_IN debe tener formato como 900s, 30m, 8h o 7d' })
+    .default('8h'),
+  // Carpeta raíz de archivos subidos. Si no se define, se usa Backend/uploads.
+  UPLOADS_DIR: z
+    .string()
+    .trim()
+    .min(1, { error: 'UPLOADS_DIR no puede estar vacía' })
+    .transform((ruta) => resolve(raizBackend, ruta))
+    .default(resolve(raizBackend, 'uploads')),
 });
 
 const resultado = esquemaEntorno.safeParse(process.env);
