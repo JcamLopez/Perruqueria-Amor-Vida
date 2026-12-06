@@ -3,3 +3,4 @@ export const CLAVE_PROPIETARIOS = ['propietarios'] as const;
 export const CLAVE_MASCOTAS = ['mascotas'] as const;
 export const CLAVE_SERVICIOS = ['servicios'] as const;
 export const CLAVE_PAQUETES = ['paquetes'] as const;
+export const CLAVE_PROMOCIONES = ['promociones'] as const;

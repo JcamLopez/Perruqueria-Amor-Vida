@@ -1,4 +1,5 @@
 import {
+  BadgePercent,
   ChartColumn,
   ClipboardList,
   Contact,
@@ -89,6 +90,14 @@ export const NAVEGACION_PANEL: ItemNavegacion[] = [
     descripcion: 'Combinaciones de servicios con precio especial',
     ruta: '/panel/paquetes',
     icono: Layers,
+    permisos: [PERMISOS.catalogoVer],
+    disponible: true,
+  },
+  {
+    etiqueta: 'Promociones',
+    descripcion: 'Descuentos, precios especiales y 2x1',
+    ruta: '/panel/promociones',
+    icono: BadgePercent,
     permisos: [PERMISOS.catalogoVer],
     disponible: true,
   },

@@ -5,16 +5,26 @@ import {
   crearPaquete,
   eliminarImagenPaquete,
   listarPaquetes,
+  listarPaquetesActivos,
   subirImagenPaquete,
 } from '../services/paquetes.service';
 import type { FiltrosPaquetes, PaquetePayload } from '../types/paquetes.types';
-import { CLAVE_PAQUETES, CLAVE_SERVICIOS } from './clavesConsulta';
+import { CLAVE_PAQUETES, CLAVE_PROMOCIONES, CLAVE_SERVICIOS } from './clavesConsulta';
 
 export function usePaquetes(filtros: FiltrosPaquetes) {
   return useQuery({
     queryKey: [...CLAVE_PAQUETES, 'lista', filtros],
     queryFn: ({ signal }) => listarPaquetes(filtros, signal),
     placeholderData: keepPreviousData,
+  });
+}
+
+// Todos los paquetes activos (todas las páginas), para elegirlos en una promoción.
+export function usePaquetesActivos(habilitado: boolean) {
+  return useQuery({
+    queryKey: [...CLAVE_PAQUETES, 'activos'],
+    queryFn: ({ signal }) => listarPaquetesActivos(signal),
+    enabled: habilitado,
   });
 }
 
@@ -26,6 +36,7 @@ function useInvalidarPaquetes() {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: CLAVE_PAQUETES }),
       queryClient.invalidateQueries({ queryKey: CLAVE_SERVICIOS }),
+      queryClient.invalidateQueries({ queryKey: CLAVE_PROMOCIONES }),
     ]);
 }
 

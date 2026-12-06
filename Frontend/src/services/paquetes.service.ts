@@ -18,6 +18,17 @@ export async function listarPaquetes(
   return data;
 }
 
+const TAMANO_PAGINA_COMPLETA = 100; // Máximo que admite la API.
+
+export async function listarPaquetesActivos(senal?: AbortSignal): Promise<Paquete[]> {
+  const paquetes: Paquete[] = [];
+  for (let pagina = 1; ; pagina += 1) {
+    const resultado = await listarPaquetes({ activo: true, pagina, porPagina: TAMANO_PAGINA_COMPLETA }, senal);
+    paquetes.push(...resultado.datos);
+    if (resultado.datos.length === 0 || paquetes.length >= resultado.total) return paquetes;
+  }
+}
+
 export async function crearPaquete(datos: PaquetePayload): Promise<Paquete> {
   const { data } = await api.post<Paquete>('/paquetes', datos);
   return data;

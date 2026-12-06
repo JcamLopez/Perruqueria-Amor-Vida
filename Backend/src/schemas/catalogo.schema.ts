@@ -22,7 +22,7 @@ export const descripcionCatalogoSchema = z
   .optional();
 
 // Decimal(12, 2): número positivo con máximo 2 decimales (el COP normalmente no usa centavos).
-function tieneMaximoDosDecimales(valor: number): boolean {
+export function tieneMaximoDosDecimales(valor: number): boolean {
   return Math.abs(Math.round(valor * 100) - valor * 100) < 1e-6;
 }
 

@@ -9,7 +9,7 @@ import {
   subirImagenServicio,
 } from '../services/servicios.service';
 import type { FiltrosServicios, ServicioPayload } from '../types/servicios.types';
-import { CLAVE_PAQUETES, CLAVE_SERVICIOS } from './clavesConsulta';
+import { CLAVE_PAQUETES, CLAVE_PROMOCIONES, CLAVE_SERVICIOS } from './clavesConsulta';
 
 export function useServicios(filtros: FiltrosServicios) {
   return useQuery({
@@ -28,13 +28,14 @@ export function useServiciosActivos(habilitado: boolean) {
   });
 }
 
-// Los paquetes muestran nombre, precio y estado de sus servicios: se refrescan juntos.
+// Paquetes y promociones muestran nombre, precio y estado de los servicios: se refrescan juntos.
 function useInvalidarServicios() {
   const queryClient = useQueryClient();
   return () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: CLAVE_SERVICIOS }),
       queryClient.invalidateQueries({ queryKey: CLAVE_PAQUETES }),
+      queryClient.invalidateQueries({ queryKey: CLAVE_PROMOCIONES }),
     ]);
 }
 

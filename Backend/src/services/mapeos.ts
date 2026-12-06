@@ -1,7 +1,8 @@
-import { Prisma, type Especie, type TemperamentoMascota } from '@prisma/client';
+import { Prisma, type Especie, type Promocion, type TemperamentoMascota } from '@prisma/client';
 import { URL_IMAGENES_CATALOGO } from '../config/multer.js';
 import { tipoPorExtension } from '../utils/archivos.js';
 import { calcularEdad, formatearFechaCalendario } from '../utils/edad.js';
+import { estadoVigencia, estaVigente, fechaADia } from '../utils/promociones.js';
 
 // Transforman entidades de Prisma a la forma pública de la API.
 // Nunca incluyen passwordHash ni rutas internas de archivos.
@@ -218,5 +219,39 @@ export function mapearPaquete(paquete: PaquetePlano) {
       paquete.precio,
       incluidos.map((servicio) => servicio.precio),
     ),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Promociones
+// ---------------------------------------------------------------------------
+
+// Servicio, paquete o producto al que apunta una promoción.
+export interface ItemPromocion {
+  id: number;
+  nombre: string;
+  precio: Prisma.Decimal;
+  activo: boolean;
+}
+
+export function mapearPromocion(promocion: Promocion, item: ItemPromocion | null) {
+  const itemInactivo = promocion.aplicaA !== 'GENERAL' && !item?.activo;
+  return {
+    id: promocion.id,
+    nombre: promocion.nombre,
+    descripcion: promocion.descripcion,
+    tipoDescuento: promocion.tipoDescuento,
+    valor: promocion.tipoDescuento === 'DOS_POR_UNO' ? null : promocion.valor.toNumber(),
+    aplicaA: promocion.aplicaA,
+    referenciaId: promocion.referenciaId,
+    item: item ? { id: item.id, nombre: item.nombre, precio: item.precio.toNumber(), activo: item.activo } : null,
+    itemInactivo,
+    fechaInicio: promocion.fechaInicio ? fechaADia(promocion.fechaInicio) : null,
+    fechaFin: promocion.fechaFin ? fechaADia(promocion.fechaFin) : null,
+    estadoVigencia: estadoVigencia(promocion),
+    // true solo si hoy se puede cobrar: activa, dentro de fechas y con su ítem disponible.
+    vigente: estaVigente(promocion) && !itemInactivo,
+    visiblePublico: promocion.visiblePublico,
+    activo: promocion.activo,
   };
 }
