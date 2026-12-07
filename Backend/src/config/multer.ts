@@ -64,10 +64,41 @@ export const subidaImagenCatalogo = multer({
   },
 });
 
+// ---------------------------------------------------------------------------
+// Fotos privadas (perfil de mascota y foto de cada visita)
+// ---------------------------------------------------------------------------
+
+export const TAMANO_MAXIMO_FOTO_PRIVADA = 5 * 1024 * 1024; // 5 MB
+
+// Carpetas privadas: nunca se exponen con express.static; se sirven solo con sesión y permiso.
+export const CARPETA_FOTOS_MASCOTAS = join(env.UPLOADS_DIR, 'privado', 'fotos-mascotas');
+export const CARPETA_FOTOS_VISITAS = join(env.UPLOADS_DIR, 'privado', 'fotos-visitas');
+
+export const CAMPO_FOTO = 'foto';
+
+export const subidaFotoPrivada = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: TAMANO_MAXIMO_FOTO_PRIVADA,
+    files: 1,
+    fields: 0,
+  },
+  fileFilter: (_req, archivo, callback) => {
+    const porExtension = tipoImagenPorExtension(archivo.originalname);
+    const porMime = tipoImagenPorMime(archivo.mimetype);
+    if (!porExtension || !porMime || porExtension !== porMime) {
+      callback(new ArchivoInvalidoError('La foto no es válida. Solo se aceptan JPG, JPEG, PNG o WEBP'));
+      return;
+    }
+    callback(null, true);
+  },
+});
+
 // Tamaño máximo legible por campo de archivo, para los mensajes de error de multer.
 export const LIMITES_POR_CAMPO: Readonly<Record<string, string>> = {
   [CAMPO_ARCHIVO_CONSENTIMIENTO]: '5 MB',
   [CAMPO_IMAGEN_CATALOGO]: '2 MB',
+  [CAMPO_FOTO]: '5 MB',
 };
 
 // Recibe un único archivo en el campo indicado y deja registrado el campo esperado

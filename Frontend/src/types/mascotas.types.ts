@@ -27,6 +27,8 @@ export interface MascotaResumen {
   descripcion: string | null;
   activo: boolean;
   consentimiento: EstadoConsentimiento;
+  // Ruta autenticada de la foto de perfil (privada), o null si no tiene.
+  fotoUrl: string | null;
   creadoEn: string;
   actualizadoEn: string;
 }

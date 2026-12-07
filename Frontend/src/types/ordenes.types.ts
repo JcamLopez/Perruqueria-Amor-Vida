@@ -25,6 +25,7 @@ export interface MascotaDeOrden {
   descripcion: string | null;
   activo: boolean;
   tieneConsentimiento: boolean;
+  fotoUrl: string | null;
 }
 
 export type MascotaParaOrden = MascotaDeOrden & { propietario: PropietarioDeOrden };
@@ -58,6 +59,9 @@ export interface Orden extends TotalesOrden {
   editable: boolean;
   transiciones: EstadoOrden[];
   observaciones: string | null;
+  // Foto opcional de la visita (privada) y si se puede cargar (no en órdenes canceladas).
+  fotoUrl: string | null;
+  admiteFoto: boolean;
   registradaPor: { id: number; nombreCompleto: string };
   cobrada: boolean;
   ventaId: number | null;

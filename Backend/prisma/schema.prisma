@@ -177,6 +177,9 @@ model Mascota {
   descripcion         String?              @db.Text
   consentimientoRuta  String?              @map("consentimiento_ruta") @db.VarChar(255)
   consentimientoFecha DateTime?            @map("consentimiento_fecha")
+  // Foto de perfil privada (uploads/privado/fotos-mascotas); solo se sirve con sesión.
+  fotoRuta            String?              @map("foto_ruta") @db.VarChar(255)
+  fotoActualizadaEn   DateTime?            @map("foto_actualizada_en")
   activo              Boolean              @default(true)
   creadoEn            DateTime             @default(now()) @map("creado_en")
   actualizadoEn       DateTime             @updatedAt @map("actualizado_en")
@@ -292,6 +295,9 @@ model OrdenServicio {
   fechaAtencion DateTime        @default(now()) @map("fecha_atencion")
   estado        EstadoOrden     @default(PENDIENTE)
   observaciones String?         @db.Text
+  // Foto opcional de cómo quedó la mascota (uploads/privado/fotos-visitas); solo se sirve con sesión.
+  fotoRuta          String?     @map("foto_ruta") @db.VarChar(255)
+  fotoActualizadaEn DateTime?   @map("foto_actualizada_en")
   // Se vincula cuando se cobra la orden.
   ventaId       Int?            @map("venta_id")
 

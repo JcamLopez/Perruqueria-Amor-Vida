@@ -1,8 +1,9 @@
-import { Pencil } from 'lucide-react';
+import { Camera, Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { EnlaceVolver } from '../../components/EnlaceVolver';
 import { EstadoConsulta } from '../../components/EstadoConsulta';
+import { GestorFoto } from '../../components/GestorFoto';
 import { MetaPrivada } from '../../components/MetaPrivada';
 import { RecursoNoEncontrado } from '../../components/RecursoNoEncontrado';
 import { clasesBoton } from '../../components/ui/Button';
@@ -127,6 +128,28 @@ function ContenidoOrden({ orden }: { orden: Orden }) {
             ) : (
               <p className="text-texto-suave">Sin observaciones.</p>
             )}
+          </Card>
+          <Card className="p-5">
+            <h2 className="text-base font-bold text-texto">Foto de la visita (opcional)</h2>
+            <p className="mb-4 text-sm text-texto-suave">
+              Registra cómo quedó {mascota.nombre} después de la atención.
+            </p>
+            <GestorFoto
+              destino={{ tipo: 'visita', id: orden.id }}
+              fotoUrl={orden.fotoUrl}
+              alt={`Foto de ${mascota.nombre} en la visita`}
+              tituloVisor={`Visita de ${mascota.nombre}`}
+              claseVista="aspect-[4/3] w-full max-w-60 rounded-control"
+              sinFoto={
+                <span className="flex size-full flex-col items-center justify-center gap-1 rounded-control border-2 border-dashed border-borde text-texto-suave">
+                  <Camera aria-hidden className="size-6" />
+                  <span className="text-xs">Sin foto</span>
+                </span>
+              }
+              bloqueoCarga={orden.admiteFoto ? null : 'Las órdenes canceladas no admiten una foto nueva.'}
+              textoEliminar="Se eliminará la foto de esta visita. Podrás subir otra cuando quieras."
+              vertical
+            />
           </Card>
         </div>
       </div>
