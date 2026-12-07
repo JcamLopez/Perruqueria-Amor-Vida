@@ -3,22 +3,37 @@ import { cn } from '../../utils/cn';
 
 interface SeccionProps {
   id: string;
+  // Frase corta sobre el título (en morado).
+  antetitulo: string;
   titulo: string;
   descripcion?: string;
   children: ReactNode;
-  className?: string;
+  // Fondo alterno cálido para separar secciones sin líneas.
+  fondo?: 'blanco' | 'crema';
+  // Contenido a la derecha del encabezado (ej. un enlace).
+  extra?: ReactNode;
 }
 
-export function Seccion({ id, titulo, descripcion, children, className }: SeccionProps) {
+export function Seccion({ id, antetitulo, titulo, descripcion, children, fondo = 'blanco', extra }: SeccionProps) {
   return (
-    <section id={id} aria-labelledby={`${id}-titulo`} className={cn('scroll-mt-20 py-10', className)}>
+    <section
+      id={id}
+      aria-labelledby={`${id}-titulo`}
+      className={cn('scroll-mt-16 py-14 sm:py-20', fondo === 'crema' ? 'bg-crema' : 'bg-superficie')}
+    >
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
-        <div className="mb-6 flex flex-col gap-2">
-          <div aria-hidden className="costura w-20" />
-          <h2 id={`${id}-titulo`} className="text-2xl font-bold text-texto">
-            {titulo}
-          </h2>
-          {descripcion && <p className="max-w-2xl text-base text-texto-suave">{descripcion}</p>}
+        <div className="mb-8 flex flex-col gap-4 sm:mb-10 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex max-w-2xl flex-col gap-3">
+            <p className="flex items-center gap-3 text-sm font-semibold text-marca-700">
+              <span aria-hidden className="costura w-10" />
+              {antetitulo}
+            </p>
+            <h2 id={`${id}-titulo`} className="text-3xl leading-tight font-extrabold text-texto sm:text-4xl">
+              {titulo}
+            </h2>
+            {descripcion && <p className="text-base text-texto-suave">{descripcion}</p>}
+          </div>
+          {extra}
         </div>
         {children}
       </div>

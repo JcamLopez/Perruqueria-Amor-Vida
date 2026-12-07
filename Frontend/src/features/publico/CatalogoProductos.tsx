@@ -1,17 +1,17 @@
-import { useState } from 'react';
-import { CampoBusqueda } from '../../components/CampoBusqueda';
-import { Badge } from '../../components/ui/Badge';
+import { MessageCircle, Search, ShoppingBag, X } from 'lucide-react';
+import { useId, useState } from 'react';
 import type { CatalogoPublico, Disponibilidad } from '../../types/publico.types';
 import { cn } from '../../utils/cn';
+import { enlaceWhatsapp } from '../../utils/whatsapp';
 import { Seccion } from './Seccion';
 import { TarjetaItem } from './TarjetaItem';
-import { ETIQUETAS_DISPONIBILIDAD } from './textosPublicos';
+import { ETIQUETAS_DISPONIBILIDAD, mensajeProducto } from './textosPublicos';
 
-const TONOS = {
-  DISPONIBLE: 'exito',
-  ULTIMAS_UNIDADES: 'marca',
-  AGOTADO: 'neutro',
-} as const satisfies Record<Disponibilidad, string>;
+const ESTILOS_DISPONIBILIDAD: Readonly<Record<Disponibilidad, { insignia: string; punto: string }>> = {
+  DISPONIBLE: { insignia: 'text-exito', punto: 'bg-exito' },
+  ULTIMAS_UNIDADES: { insignia: 'text-marca-700', punto: 'bg-acento-500' },
+  AGOTADO: { insignia: 'text-texto-suave', punto: 'bg-texto-suave/50' },
+};
 
 // Búsqueda sin distinguir mayúsculas ni tildes.
 const sinTildes = (texto: string) =>
@@ -20,7 +20,14 @@ const sinTildes = (texto: string) =>
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase();
 
-export function CatalogoProductos({ catalogo }: { catalogo: Pick<CatalogoPublico, 'productos' | 'categorias'> }) {
+interface CatalogoProductosProps {
+  catalogo: Pick<CatalogoPublico, 'productos' | 'categorias'>;
+  // Número de WhatsApp normalizado del negocio, o null si no está configurado.
+  whatsapp: string | null;
+}
+
+export function CatalogoProductos({ catalogo, whatsapp }: CatalogoProductosProps) {
+  const idBuscador = useId();
   const [busqueda, setBusqueda] = useState('');
   const [categoria, setCategoria] = useState<number | null>(null);
   const { productos, categorias } = catalogo;
@@ -32,14 +39,49 @@ export function CatalogoProductos({ catalogo }: { catalogo: Pick<CatalogoPublico
       (categoria === null || producto.categoriaId === categoria) &&
       (texto === '' || sinTildes(`${producto.nombre} ${producto.descripcion ?? ''}`).includes(texto)),
   );
+  // La clave cambia con el filtro para que las tarjetas vuelvan a aparecer con su transición.
+  const claveFiltro = `${categoria ?? 'todas'}-${texto}`;
 
   return (
-    <Seccion id="productos" titulo="Productos para tu mascota" descripcion="Precios actualizados y disponibilidad en tienda.">
-      <div className="mb-5 flex flex-col gap-3">
-        <div className="max-w-xl">
-          <CampoBusqueda etiqueta="Buscar productos" placeholder="Buscar productos" valor={busqueda} onCambiar={setBusqueda} />
+    <Seccion
+      id="productos"
+      antetitulo="Tienda"
+      titulo="Productos para tu mascota"
+      descripcion="Precios actualizados y disponibilidad en tienda. Apártalos por WhatsApp."
+    >
+      <div className="mb-8 flex flex-col gap-4">
+        <div className="relative max-w-xl">
+          <label htmlFor={idBuscador} className="sr-only">
+            Buscar productos
+          </label>
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-texto-suave"
+          />
+          <input
+            id={idBuscador}
+            type="search"
+            value={busqueda}
+            onChange={(evento) => setBusqueda(evento.target.value)}
+            placeholder="Buscar productos"
+            className="h-12 w-full rounded-full border border-borde bg-crema pr-12 pl-12 text-base transition-colors placeholder:text-texto-suave/80 focus:border-marca-700 focus:bg-superficie focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+          />
+          {busqueda && (
+            <button
+              type="button"
+              onClick={() => setBusqueda('')}
+              aria-label="Limpiar búsqueda"
+              className="absolute top-1/2 right-2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-texto-suave hover:bg-marca-50 hover:text-marca-700"
+            >
+              <X aria-hidden className="size-4" />
+            </button>
+          )}
         </div>
-        <div role="group" aria-label="Filtrar por categoría" className="flex flex-wrap gap-2">
+        <div
+          role="group"
+          aria-label="Filtrar por categoría"
+          className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
+        >
           {[{ id: null, nombre: 'Todas' }, ...categorias].map((opcion) => (
             <button
               key={opcion.id ?? 'todas'}
@@ -47,7 +89,7 @@ export function CatalogoProductos({ catalogo }: { catalogo: Pick<CatalogoPublico
               aria-pressed={categoria === opcion.id}
               onClick={() => setCategoria(opcion.id)}
               className={cn(
-                'h-10 rounded-full border px-4 text-sm font-medium transition-colors',
+                'h-10 shrink-0 rounded-full border px-5 text-sm font-semibold whitespace-nowrap transition-colors',
                 categoria === opcion.id
                   ? 'border-marca-700 bg-marca-700 text-white'
                   : 'border-borde bg-superficie text-texto hover:border-marca-700 hover:text-marca-700',
@@ -58,25 +100,72 @@ export function CatalogoProductos({ catalogo }: { catalogo: Pick<CatalogoPublico
           ))}
         </div>
       </div>
+
       <p aria-live="polite" className="sr-only">
-        {filtrados.length} productos encontrados
+        {filtrados.length === 1 ? '1 producto encontrado' : `${filtrados.length} productos encontrados`}
       </p>
       {filtrados.length === 0 ? (
-        <p className="text-texto-suave">No encontramos productos con esa búsqueda.</p>
+        <div className="flex flex-col items-center gap-3 rounded-tarjeta border border-dashed border-borde bg-crema px-6 py-12 text-center motion-safe:animate-aparecer">
+          <ShoppingBag aria-hidden className="size-8 text-marca-700" />
+          <p className="text-base text-texto">No encontramos productos con esa búsqueda.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setBusqueda('');
+              setCategoria(null);
+            }}
+            className="text-sm font-semibold text-marca-700 hover:underline"
+          >
+            Ver todos los productos
+          </button>
+        </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {filtrados.map((producto) => (
-            <TarjetaItem
-              key={producto.id}
-              item={producto}
-              alt={`${producto.nombre}, producto de ${producto.categoria}`}
-              etiquetas={
-                <Badge tono={TONOS[producto.disponibilidad]}>{ETIQUETAS_DISPONIBILIDAD[producto.disponibilidad]}</Badge>
-              }
-            >
-              <p className="text-xs text-texto-suave">{producto.categoria}</p>
-            </TarjetaItem>
-          ))}
+        <div key={claveFiltro} className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {filtrados.map((producto, indice) => {
+            const estilo = ESTILOS_DISPONIBILIDAD[producto.disponibilidad];
+            const agotado = producto.disponibilidad === 'AGOTADO';
+            return (
+              <div
+                key={producto.id}
+                className="min-w-0 motion-safe:animate-aparecer"
+                style={{ animationDelay: `${Math.min(indice, 8) * 40}ms` }}
+              >
+                <TarjetaItem
+                  item={producto}
+                  alt={`${producto.nombre}, producto de ${producto.categoria}`}
+                  iconoRespaldo={ShoppingBag}
+                  atenuada={agotado}
+                  insignias={
+                    <span
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-full bg-superficie px-3 py-1 text-xs font-semibold shadow-suave',
+                        estilo.insignia,
+                      )}
+                    >
+                      <span aria-hidden className={cn('size-1.5 rounded-full', estilo.punto)} />
+                      {ETIQUETAS_DISPONIBILIDAD[producto.disponibilidad]}
+                    </span>
+                  }
+                  accion={
+                    whatsapp ? (
+                      <a
+                        href={enlaceWhatsapp(whatsapp, mensajeProducto(producto.nombre, producto.disponibilidad))}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`${agotado ? 'Preguntar cuándo llega' : 'Apartar por WhatsApp'}: ${producto.nombre}`}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-marca-100 px-3 text-sm font-semibold text-marca-700 transition-colors hover:border-marca-700 hover:bg-marca-50"
+                      >
+                        <MessageCircle aria-hidden className="size-4" />
+                        {agotado ? 'Preguntar' : 'Apartar'}
+                      </a>
+                    ) : undefined
+                  }
+                >
+                  <p className="text-xs font-medium text-texto-suave">{producto.categoria}</p>
+                </TarjetaItem>
+              </div>
+            );
+          })}
         </div>
       )}
     </Seccion>

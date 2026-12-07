@@ -1,0 +1,129 @@
+import { Menu, MessageCircle, X } from 'lucide-react';
+import { useEffect, useId, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { cn } from '../../utils/cn';
+
+export interface EnlaceSeccion {
+  href: string;
+  texto: string;
+}
+
+interface EncabezadoPublicoProps {
+  nombre: string;
+  enlaces: EnlaceSeccion[];
+  whatsapp: string | null;
+  sesionIniciada: boolean;
+}
+
+// Barra superior fija con efecto vidrio; en móvil, menú desplegable.
+export function EncabezadoPublico({ nombre, enlaces, whatsapp, sesionIniciada }: EncabezadoPublicoProps) {
+  const idMenu = useId();
+  const [abierto, setAbierto] = useState(false);
+  const [desplazado, setDesplazado] = useState(false);
+
+  useEffect(() => {
+    const alDesplazar = () => setDesplazado(window.scrollY > 8);
+    alDesplazar();
+    window.addEventListener('scroll', alDesplazar, { passive: true });
+    return () => window.removeEventListener('scroll', alDesplazar);
+  }, []);
+
+  useEffect(() => {
+    if (!abierto) return;
+    const alTeclear = (evento: KeyboardEvent) => {
+      if (evento.key === 'Escape') setAbierto(false);
+    };
+    window.addEventListener('keydown', alTeclear);
+    return () => window.removeEventListener('keydown', alTeclear);
+  }, [abierto]);
+
+  const enlaceSesion = (
+    <Link
+      to={sesionIniciada ? '/panel' : '/login'}
+      rel="nofollow"
+      className="text-sm font-medium text-texto-suave transition-colors hover:text-marca-700"
+    >
+      {sesionIniciada ? 'Ir al panel' : 'Iniciar sesión'}
+    </Link>
+  );
+
+  return (
+    <header
+      className={cn(
+        'sticky top-0 z-40 border-b bg-superficie/95 backdrop-blur-md transition-[border-color,box-shadow] duration-300',
+        desplazado || abierto ? 'border-borde shadow-suave' : 'border-transparent',
+      )}
+    >
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        <a href="#inicio" className="shrink-0 rounded-control" onClick={() => setAbierto(false)}>
+          <img src="/Logo.jpeg" alt={`Logo de ${nombre}`} width={739} height={249} className="h-10 w-auto sm:h-11" />
+        </a>
+
+        <nav aria-label="Secciones de la página" className="hidden lg:block">
+          <ul className="flex items-center gap-1">
+            {enlaces.map((enlace) => (
+              <li key={enlace.href}>
+                <a
+                  href={enlace.href}
+                  className="rounded-full px-3.5 py-2 text-sm font-semibold text-texto transition-colors hover:bg-marca-50 hover:text-marca-700"
+                >
+                  {enlace.texto}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div className="flex items-center gap-2 sm:gap-4">
+          <span className="hidden sm:inline">{enlaceSesion}</span>
+          {whatsapp && (
+            <a
+              href={whatsapp}
+              target="_blank"
+              rel="noreferrer"
+              data-whatsapp-visible
+              aria-label="Escribir por WhatsApp"
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-marca-700 px-3 text-sm font-semibold text-white transition-colors hover:bg-marca-800 sm:px-4"
+            >
+              <MessageCircle aria-hidden className="size-4" />
+              <span className="hidden sm:inline">WhatsApp</span>
+            </a>
+          )}
+          <button
+            type="button"
+            aria-expanded={abierto}
+            aria-controls={idMenu}
+            aria-label={abierto ? 'Cerrar menú' : 'Abrir menú'}
+            onClick={() => setAbierto((valor) => !valor)}
+            className="inline-flex size-10 items-center justify-center rounded-full text-texto transition-colors hover:bg-marca-50 lg:hidden"
+          >
+            {abierto ? <X aria-hidden className="size-5" /> : <Menu aria-hidden className="size-5" />}
+          </button>
+        </div>
+      </div>
+
+      {abierto && (
+        <nav
+          id={idMenu}
+          aria-label="Secciones de la página"
+          className="motion-safe:animate-aparecer border-t border-borde bg-superficie lg:hidden"
+        >
+          <ul className="mx-auto flex max-w-6xl flex-col px-4 py-3 sm:px-6">
+            {enlaces.map((enlace) => (
+              <li key={enlace.href}>
+                <a
+                  href={enlace.href}
+                  onClick={() => setAbierto(false)}
+                  className="flex h-12 items-center rounded-control px-3 text-base font-semibold text-texto hover:bg-marca-50 hover:text-marca-700"
+                >
+                  {enlace.texto}
+                </a>
+              </li>
+            ))}
+            <li className="mt-2 border-t border-borde px-3 pt-4 pb-2 sm:hidden">{enlaceSesion}</li>
+          </ul>
+        </nav>
+      )}
+    </header>
+  );
+}
