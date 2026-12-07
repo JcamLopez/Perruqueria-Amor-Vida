@@ -8,10 +8,12 @@ import { useAuth } from '../hooks/useAuth';
 interface ProtectedRouteProps {
   // Clave de permiso requerida. Sin ella, basta con tener sesión activa.
   permiso?: ClavePermiso;
+  // Basta con tener una de estas claves.
+  algunPermiso?: ClavePermiso[];
   children?: ReactNode;
 }
 
-export function ProtectedRoute({ permiso, children }: ProtectedRouteProps) {
+export function ProtectedRoute({ permiso, algunPermiso, children }: ProtectedRouteProps) {
   const { usuario, cargando, tienePermiso } = useAuth();
   const ubicacion = useLocation();
 
@@ -23,7 +25,7 @@ export function ProtectedRoute({ permiso, children }: ProtectedRouteProps) {
     return <Navigate to="/login" replace state={{ desde: ubicacion.pathname }} />;
   }
 
-  if (permiso && !tienePermiso(permiso)) {
+  if ((permiso && !tienePermiso(permiso)) || (algunPermiso && !algunPermiso.some(tienePermiso))) {
     return <AccesoDenegado />;
   }
 

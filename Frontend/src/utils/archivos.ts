@@ -51,3 +51,31 @@ export function descargarBlob(blob: Blob, nombreArchivo: string): void {
   enlace.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
+
+// ---------------------------------------------------------------------------
+// Imágenes del catálogo (servicios)
+// ---------------------------------------------------------------------------
+
+export const TAMANO_MAXIMO_IMAGEN_CATALOGO = 2 * 1024 * 1024; // 2 MB, igual que el Backend
+
+const EXTENSIONES_IMAGEN = ['.jpg', '.jpeg', '.png', '.webp'] as const;
+const MIMES_IMAGEN = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'] as const;
+
+export const ACEPTAR_IMAGEN_CATALOGO = [...EXTENSIONES_IMAGEN, ...MIMES_IMAGEN].join(',');
+
+// Validación previa en el cliente; el Backend vuelve a validar el contenido real de la imagen.
+export function validarImagenCatalogo(archivo: File): string | null {
+  const nombre = archivo.name.toLowerCase();
+  const extensionValida = EXTENSIONES_IMAGEN.some((extension) => nombre.endsWith(extension));
+  const mimeValido = archivo.type === '' || (MIMES_IMAGEN as readonly string[]).includes(archivo.type);
+  if (!extensionValida || !mimeValido) {
+    return 'Solo se aceptan imágenes JPG, JPEG, PNG o WEBP';
+  }
+  if (archivo.size === 0) {
+    return 'La imagen está vacía';
+  }
+  if (archivo.size > TAMANO_MAXIMO_IMAGEN_CATALOGO) {
+    return `La imagen pesa ${formatearTamano(archivo.size)}; el máximo es 2 MB`;
+  }
+  return null;
+}

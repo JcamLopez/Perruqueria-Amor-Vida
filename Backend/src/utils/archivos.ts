@@ -82,3 +82,74 @@ export function textoParaNombreArchivo(texto: string): string {
     .slice(0, 60);
   return limpio === '' ? 'mascota' : limpio;
 }
+
+// ---------------------------------------------------------------------------
+// Imágenes públicas del catálogo (servicios, paquetes, productos)
+// ---------------------------------------------------------------------------
+
+export type TipoImagenCatalogo = 'jpg' | 'png' | 'webp';
+
+interface DefinicionImagen {
+  mime: string;
+  extension: string;
+  // Verifica la firma binaria del contenido real.
+  coincide: (contenido: Uint8Array) => boolean;
+}
+
+function empiezaCon(contenido: Uint8Array, firma: readonly number[], desde = 0): boolean {
+  return (
+    contenido.length >= desde + firma.length && firma.every((byte, indice) => contenido[desde + indice] === byte)
+  );
+}
+
+export const TIPOS_IMAGEN_CATALOGO: Readonly<Record<TipoImagenCatalogo, DefinicionImagen>> = {
+  jpg: { mime: 'image/jpeg', extension: '.jpg', coincide: (c) => empiezaCon(c, [0xff, 0xd8, 0xff]) },
+  png: {
+    mime: 'image/png',
+    extension: '.png',
+    coincide: (c) => empiezaCon(c, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  },
+  // WEBP: "RIFF" + tamaño (4 bytes) + "WEBP".
+  webp: {
+    mime: 'image/webp',
+    extension: '.webp',
+    coincide: (c) => empiezaCon(c, [0x52, 0x49, 0x46, 0x46]) && empiezaCon(c, [0x57, 0x45, 0x42, 0x50], 8),
+  },
+};
+
+const IMAGEN_POR_EXTENSION: Readonly<Record<string, TipoImagenCatalogo>> = {
+  '.jpg': 'jpg',
+  '.jpeg': 'jpg',
+  '.png': 'png',
+  '.webp': 'webp',
+};
+
+const IMAGEN_POR_MIME: Readonly<Record<string, TipoImagenCatalogo>> = {
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
+
+export function tipoImagenPorExtension(nombreArchivo: string): TipoImagenCatalogo | null {
+  return IMAGEN_POR_EXTENSION[extname(nombreArchivo).toLowerCase()] ?? null;
+}
+
+export function tipoImagenPorMime(mime: string): TipoImagenCatalogo | null {
+  return IMAGEN_POR_MIME[mime.toLowerCase()] ?? null;
+}
+
+export function tipoImagenPorContenido(contenido: Uint8Array): TipoImagenCatalogo | null {
+  for (const [tipo, definicion] of Object.entries(TIPOS_IMAGEN_CATALOGO) as Array<
+    [TipoImagenCatalogo, DefinicionImagen]
+  >) {
+    if (definicion.coincide(contenido)) {
+      return tipo;
+    }
+  }
+  return null;
+}
+
+export function generarNombreImagen(prefijo: string, tipo: TipoImagenCatalogo): string {
+  return `${prefijo}-${randomUUID()}${TIPOS_IMAGEN_CATALOGO[tipo].extension}`;
+}

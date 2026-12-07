@@ -7,6 +7,7 @@ interface ConfirmDialogProps {
   titulo: string;
   children: ReactNode;
   textoConfirmar: string;
+  textoCancelar?: string;
   variante?: 'primario' | 'peligro';
   cargando?: boolean;
   onConfirmar: () => void;
@@ -18,6 +19,7 @@ export function ConfirmDialog({
   titulo,
   children,
   textoConfirmar,
+  textoCancelar = 'Cancelar',
   variante = 'primario',
   cargando = false,
   onConfirmar,
@@ -33,7 +35,7 @@ export function ConfirmDialog({
       pie={
         <>
           <Button variante="secundario" onClick={onCancelar} disabled={cargando}>
-            Cancelar
+            {textoCancelar}
           </Button>
           <Button variante={variante} onClick={onConfirmar} cargando={cargando}>
             {textoConfirmar}

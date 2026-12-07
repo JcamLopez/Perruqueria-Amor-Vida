@@ -1,6 +1,23 @@
-import type { Especie, TemperamentoMascota } from '@prisma/client';
+import {
+  Prisma,
+  type CampanaFidelizacion,
+  type CategoriaProducto,
+  type Especie,
+  type OrdenServicio,
+  type Producto,
+  type Promocion,
+  type TemperamentoMascota,
+  type TipoItemOrden,
+  type TipoItemVenta,
+  type Venta,
+} from '@prisma/client';
+import { URL_IMAGENES_CATALOGO } from '../config/multer.js';
 import { tipoPorExtension } from '../utils/archivos.js';
 import { calcularEdad, formatearFechaCalendario } from '../utils/edad.js';
+import { calcularAlertas } from '../utils/inventario.js';
+import { calcularLinea, calcularTotales, esEditable, leerIncluidos, transicionesDesde, type LineaMonetaria } from '../utils/ordenes.js';
+import { estadoCampana, type ProgresoCalculado } from '../utils/fidelizacion.js';
+import { estadoVigencia, estaVigente, fechaADia } from '../utils/promociones.js';
 
 // Transforman entidades de Prisma a la forma pública de la API.
 // Nunca incluyen passwordHash ni rutas internas de archivos.
@@ -154,5 +171,365 @@ export function mapearMascota(mascota: MascotaPlana & { propietario: Propietario
       telefono: mascota.propietario.telefono,
       activo: mascota.propietario.activo,
     },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Catálogo de servicios
+// ---------------------------------------------------------------------------
+
+export interface ServicioPlano {
+  id: number;
+  nombre: string;
+  descripcion: string | null;
+  precio: Prisma.Decimal;
+  imagenUrl: string | null;
+  visiblePublico: boolean;
+  activo: boolean;
+}
+
+// imagenUrl guarda solo el nombre del archivo; la API devuelve su URL pública.
+export function mapearServicio(servicio: ServicioPlano) {
+  return {
+    id: servicio.id,
+    nombre: servicio.nombre,
+    descripcion: servicio.descripcion,
+    precio: servicio.precio.toNumber(),
+    imagenUrl: servicio.imagenUrl ? `${URL_IMAGENES_CATALOGO}/${servicio.imagenUrl}` : null,
+    visiblePublico: servicio.visiblePublico,
+    activo: servicio.activo,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Paquetes
+// ---------------------------------------------------------------------------
+
+export interface PaquetePlano extends ServicioPlano {
+  servicios: Array<{ servicio: ServicioPlano }>;
+}
+
+// Compara el precio especial con la suma de los precios actuales de los servicios incluidos.
+// Un ahorro negativo significa que el paquete cuesta más que comprar los servicios por separado.
+function calcularComparativo(precioPaquete: Prisma.Decimal, preciosIndividuales: Prisma.Decimal[]) {
+  const suma = preciosIndividuales.reduce(
+    (acumulado, precio) => acumulado.plus(precio),
+    new Prisma.Decimal(0),
+  );
+  const ahorro = suma.minus(precioPaquete);
+  return {
+    sumaIndividual: suma.toNumber(),
+    ahorro: ahorro.toNumber(),
+    porcentajeAhorro: suma.isZero() ? 0 : ahorro.dividedBy(suma).times(100).toDecimalPlaces(1).toNumber(),
+  };
+}
+
+export function mapearPaquete(paquete: PaquetePlano) {
+  const incluidos = paquete.servicios.map((relacion) => relacion.servicio);
+  return {
+    ...mapearServicio(paquete),
+    servicios: incluidos.map(mapearServicio),
+    tieneServiciosInactivos: incluidos.some((servicio) => !servicio.activo),
+    comparativo: calcularComparativo(
+      paquete.precio,
+      incluidos.map((servicio) => servicio.precio),
+    ),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Promociones
+// ---------------------------------------------------------------------------
+
+// Servicio, paquete o producto al que apunta una promoción.
+export interface ItemPromocion {
+  id: number;
+  nombre: string;
+  precio: Prisma.Decimal;
+  activo: boolean;
+}
+
+export function mapearPromocion(promocion: Promocion, item: ItemPromocion | null) {
+  const itemInactivo = promocion.aplicaA !== 'GENERAL' && !item?.activo;
+  return {
+    id: promocion.id,
+    nombre: promocion.nombre,
+    descripcion: promocion.descripcion,
+    tipoDescuento: promocion.tipoDescuento,
+    valor: promocion.tipoDescuento === 'DOS_POR_UNO' ? null : promocion.valor.toNumber(),
+    aplicaA: promocion.aplicaA,
+    referenciaId: promocion.referenciaId,
+    item: item ? { id: item.id, nombre: item.nombre, precio: item.precio.toNumber(), activo: item.activo } : null,
+    itemInactivo,
+    fechaInicio: promocion.fechaInicio ? fechaADia(promocion.fechaInicio) : null,
+    fechaFin: promocion.fechaFin ? fechaADia(promocion.fechaFin) : null,
+    estadoVigencia: estadoVigencia(promocion),
+    // true solo si hoy se puede cobrar: activa, dentro de fechas y con su ítem disponible.
+    vigente: estaVigente(promocion) && !itemInactivo,
+    visiblePublico: promocion.visiblePublico,
+    activo: promocion.activo,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Órdenes de servicio
+// ---------------------------------------------------------------------------
+
+export type LineaOrden = LineaMonetaria & {
+  tipoItem: TipoItemOrden;
+  referenciaId: number;
+  descripcion: string;
+  promocionId: number | null;
+  promocionDescripcion: string | null;
+  incluye: string | null;
+};
+
+export function mapearLineaOrden(linea: LineaOrden) {
+  const montos = calcularLinea(linea);
+  return {
+    tipo: linea.tipoItem,
+    referenciaId: linea.referenciaId,
+    descripcion: linea.descripcion,
+    // Servicios que trae la línea de un paquete.
+    incluye: leerIncluidos(linea.incluye),
+    cantidad: linea.cantidad,
+    precioUnitario: linea.precioAplicado.toNumber(),
+    subtotal: montos.subtotal.toNumber(),
+    descuento: montos.descuento.toNumber(),
+    total: montos.total.toNumber(),
+    promocionId: linea.promocionId,
+    promocionDescripcion: linea.promocionDescripcion,
+  };
+}
+
+export function mapearTotales(lineas: readonly LineaMonetaria[]) {
+  const totales = calcularTotales(lineas);
+  return {
+    subtotal: totales.subtotal.toNumber(),
+    descuentoTotal: totales.descuento.toNumber(),
+    total: totales.total.toNumber(),
+  };
+}
+
+export function mapearMascotaOrden(mascota: MascotaPlana & { propietario: PropietarioResumen }) {
+  return {
+    id: mascota.id,
+    nombre: mascota.nombre,
+    especie: mascota.especie,
+    raza: mascota.raza,
+    esBravo: mascota.esBravo,
+    // Notas de manejo de la ficha.
+    descripcion: mascota.descripcion,
+    activo: mascota.activo,
+    tieneConsentimiento: mascota.consentimientoRuta !== null,
+    propietario: {
+      id: mascota.propietario.id,
+      nombreCompleto: mascota.propietario.nombreCompleto,
+      documento: mascota.propietario.documento,
+      telefono: mascota.propietario.telefono,
+    },
+  };
+}
+
+export function mapearOrden(
+  orden: OrdenServicio & {
+    detalles: Array<LineaOrden & { id: number }>;
+    usuario: { id: number; nombreCompleto: string };
+    mascota: MascotaPlana & { propietario: PropietarioResumen };
+  },
+) {
+  const { propietario, ...mascota } = mapearMascotaOrden(orden.mascota);
+  return {
+    id: orden.id,
+    fechaAtencion: orden.fechaAtencion,
+    estado: orden.estado,
+    editable: esEditable(orden.estado) && orden.ventaId === null,
+    transiciones: transicionesDesde(orden.estado),
+    observaciones: orden.observaciones,
+    registradaPor: orden.usuario,
+    cobrada: orden.ventaId !== null,
+    // Recibo en el que se cobró.
+    ventaId: orden.ventaId,
+    mascota,
+    propietario,
+    faltaConsentimiento: !mascota.tieneConsentimiento,
+    items: orden.detalles.map((detalle) => ({ id: detalle.id, ...mapearLineaOrden(detalle) })),
+    ...mapearTotales(orden.detalles),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Inventario
+// ---------------------------------------------------------------------------
+
+export function mapearCategoria(categoria: CategoriaProducto & { _count?: { productos: number } }) {
+  return {
+    id: categoria.id,
+    nombre: categoria.nombre,
+    descripcion: categoria.descripcion,
+    activo: categoria.activo,
+    // Solo viaja cuando se pide el conteo.
+    totalProductos: categoria._count?.productos,
+  };
+}
+
+export function mapearProducto(producto: Producto & { categoria: CategoriaProducto }) {
+  return {
+    id: producto.id,
+    nombre: producto.nombre,
+    descripcion: producto.descripcion,
+    categoriaId: producto.categoriaId,
+    categoria: { id: producto.categoria.id, nombre: producto.categoria.nombre, activo: producto.categoria.activo },
+    precioVenta: producto.precioVenta.toNumber(),
+    stockActual: producto.stockActual,
+    stockMinimo: producto.stockMinimo,
+    fechaVencimiento: producto.fechaVencimiento ? fechaADia(producto.fechaVencimiento) : null,
+    imagenUrl: producto.imagenUrl ? `${URL_IMAGENES_CATALOGO}/${producto.imagenUrl}` : null,
+    visiblePublico: producto.visiblePublico,
+    activo: producto.activo,
+    alertas: calcularAlertas(producto),
+  };
+}
+
+// Producto que aparece en las alertas del dashboard.
+export function mapearProductoAlerta(producto: Producto & { categoria: CategoriaProducto }) {
+  return {
+    id: producto.id,
+    nombre: producto.nombre,
+    categoria: producto.categoria.nombre,
+    stockActual: producto.stockActual,
+    stockMinimo: producto.stockMinimo,
+    fechaVencimiento: producto.fechaVencimiento ? fechaADia(producto.fechaVencimiento) : null,
+  };
+}
+
+// Productos que ofrece la caja, con las promociones que hoy se les pueden aplicar.
+export function mapearProductoVendible(
+  producto: Producto & { categoria: CategoriaProducto },
+  promociones: readonly Promocion[],
+) {
+  const { id, nombre, categoria, precioVenta, stockActual, fechaVencimiento, imagenUrl, alertas } =
+    mapearProducto(producto);
+  return {
+    id,
+    nombre,
+    categoria: categoria.nombre,
+    precioVenta,
+    stockActual,
+    fechaVencimiento,
+    imagenUrl,
+    alertas,
+    promociones: promociones.map((p) => ({
+      id: p.id,
+      nombre: p.nombre,
+      tipoDescuento: p.tipoDescuento,
+      valor: p.tipoDescuento === 'DOS_POR_UNO' ? null : p.valor.toNumber(),
+    })),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Ventas
+// ---------------------------------------------------------------------------
+
+export interface LineaVenta {
+  tipoItem: TipoItemVenta;
+  referenciaId: number;
+  descripcionHistorica: string;
+  cantidad: number;
+  precioUnitario: Prisma.Decimal;
+  descuentoAplicado: Prisma.Decimal;
+  // Valor neto de la línea.
+  subtotal: Prisma.Decimal;
+  promocionId: number | null;
+  promocionDescripcion: string | null;
+  incluye: string | null;
+  mascota: { id: number; nombre: string } | null;
+}
+
+export function mapearLineaVenta(linea: LineaVenta) {
+  return {
+    tipo: linea.tipoItem,
+    referenciaId: linea.referenciaId,
+    descripcion: linea.descripcionHistorica,
+    incluye: leerIncluidos(linea.incluye),
+    mascota: linea.mascota,
+    cantidad: linea.cantidad,
+    precioUnitario: linea.precioUnitario.toNumber(),
+    subtotal: linea.precioUnitario.times(linea.cantidad).toNumber(),
+    descuento: linea.descuentoAplicado.toNumber(),
+    total: linea.subtotal.toNumber(),
+    promocionId: linea.promocionId,
+    promocionDescripcion: linea.promocionDescripcion,
+  };
+}
+
+export function mapearVenta(
+  venta: Venta & {
+    detalles: Array<LineaVenta & { id: number }>;
+    propietario: PropietarioResumen | null;
+    usuario: { id: number; nombreCompleto: string };
+    ordenes: Array<{ id: number }>;
+  },
+) {
+  return {
+    id: venta.id,
+    fechaVenta: venta.fechaVenta,
+    metodoPago: venta.metodoPago,
+    notas: venta.notas,
+    // null = "Cliente mostrador".
+    propietario: venta.propietario,
+    registradaPor: venta.usuario,
+    ordenIds: venta.ordenes.map((orden) => orden.id),
+    items: venta.detalles.map((detalle) => ({ id: detalle.id, ...mapearLineaVenta(detalle) })),
+    subtotal: venta.subtotal.toNumber(),
+    descuentoTotal: venta.descuentoTotal.toNumber(),
+    total: venta.total.toNumber(),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Fidelización
+// ---------------------------------------------------------------------------
+
+export function mapearCampana(campana: CampanaFidelizacion & { _count?: { redenciones: number } }) {
+  return {
+    id: campana.id,
+    titulo: campana.titulo,
+    descripcion: campana.descripcion,
+    tipoMeta: campana.tipoMeta,
+    valorMeta: campana.valorMeta.toNumber(),
+    periodicidad: campana.periodicidad,
+    fechaInicio: campana.fechaInicio ? fechaADia(campana.fechaInicio) : null,
+    fechaFin: campana.fechaFin ? fechaADia(campana.fechaFin) : null,
+    alcance: campana.alcance,
+    recompensa: campana.recompensaDescripcion,
+    visiblePublico: campana.visiblePublico,
+    activo: campana.activo,
+    estado: estadoCampana(campana),
+    creadoEn: campana.creadoEn,
+    totalRedenciones: campana._count?.redenciones ?? 0,
+  };
+}
+
+export function mapearProgreso(
+  campana: CampanaFidelizacion,
+  progreso: ProgresoCalculado,
+  ventana: { desde: Date; hasta: Date },
+) {
+  return {
+    campana: {
+      id: campana.id,
+      titulo: campana.titulo,
+      descripcion: campana.descripcion,
+      tipoMeta: campana.tipoMeta,
+      periodicidad: campana.periodicidad,
+      alcance: campana.alcance,
+      recompensa: campana.recompensaDescripcion,
+      visiblePublico: campana.visiblePublico,
+    },
+    ...progreso,
+    desde: ventana.desde,
+    hasta: ventana.hasta,
   };
 }

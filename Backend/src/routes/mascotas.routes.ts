@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { CAMPO_ARCHIVO_CONSENTIMIENTO, subidaConsentimiento } from '../config/multer.js';
+import { CAMPO_ARCHIVO_CONSENTIMIENTO, recibirArchivo, subidaConsentimiento } from '../config/multer.js';
 import {
   actualizar,
   cambiarEstado,
@@ -10,6 +10,7 @@ import {
   obtener,
   subirConsentimiento,
 } from '../controllers/mascotas.controller.js';
+import { historialMascota } from '../controllers/ordenes.controller.js';
 import { autenticar } from '../middlewares/auth.middleware.js';
 import { requerirPermiso } from '../middlewares/rbac.middleware.js';
 import { validarEntrada } from '../middlewares/validate.middleware.js';
@@ -20,6 +21,7 @@ import {
   descargarConsentimientoQuerySchema,
   listarMascotasQuerySchema,
 } from '../schemas/mascotas.schema.js';
+import { historialQuerySchema } from '../schemas/ordenes.schema.js';
 
 export const mascotasRouter = Router();
 
@@ -54,6 +56,13 @@ mascotasRouter.get(
 mascotasRouter.post(
   '/:id/consentimiento',
   validarEntrada({ params: idParamSchema }),
-  subidaConsentimiento.single(CAMPO_ARCHIVO_CONSENTIMIENTO),
+  ...recibirArchivo(subidaConsentimiento, CAMPO_ARCHIVO_CONSENTIMIENTO),
   subirConsentimiento,
+);
+
+// Historial de atenciones (RF-10).
+mascotasRouter.get(
+  '/:id/historial',
+  validarEntrada({ params: idParamSchema, query: historialQuerySchema }),
+  historialMascota,
 );

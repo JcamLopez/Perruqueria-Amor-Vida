@@ -13,6 +13,9 @@ import { PERMISOS } from '../../config/permisos';
 import { BadgeBravo, BadgeConsentimiento, IconoEspecie } from '../../features/mascotas/BadgesMascota';
 import { MascotaFormModal } from '../../features/mascotas/MascotaFormModal';
 import { textoEdad } from '../../features/mascotas/textoEdad';
+import { FidelizacionPropietario } from '../../features/fidelizacion/FidelizacionPropietario';
+import { HistorialOrdenes } from '../../features/ordenes/HistorialOrdenes';
+import { ComprasPropietario } from '../../features/ventas/ComprasPropietario';
 import { PropietarioFormModal } from '../../features/propietarios/PropietarioFormModal';
 import { usePermiso } from '../../hooks/usePermiso';
 import { useCambiarEstadoPropietario, usePropietario } from '../../hooks/usePropietarios';
@@ -178,6 +181,10 @@ function ContenidoPropietario({ propietario }: { propietario: PropietarioDetalle
           )}
         </Card>
       </div>
+
+      <HistorialOrdenes origen="propietarios" id={propietario.id} />
+      <ComprasPropietario propietarioId={propietario.id} />
+      <FidelizacionPropietario propietarioId={propietario.id} nombre={propietario.nombreCompleto} />
 
       <PropietarioFormModal abierto={editando} propietario={propietario} onCerrar={() => setEditando(false)} />
 

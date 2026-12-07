@@ -6,6 +6,7 @@ import { CampoMensajes, claseControl, claseControlError } from './Input';
 export interface OpcionSelect {
   valor: string | number;
   etiqueta: string;
+  deshabilitada?: boolean;
 }
 
 export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
@@ -47,7 +48,7 @@ export function Select({
         >
           {placeholder && <option value="">{placeholder}</option>}
           {opciones.map((opcion) => (
-            <option key={opcion.valor} value={opcion.valor}>
+            <option key={opcion.valor} value={opcion.valor} disabled={opcion.deshabilitada}>
               {opcion.etiqueta}
             </option>
           ))}

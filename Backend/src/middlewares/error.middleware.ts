@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import multer from 'multer';
 import { ZodError } from 'zod';
 import { AppError, NotFoundError, type DetalleValidacion } from '../errors/index.js';
-import { CAMPO_ARCHIVO_CONSENTIMIENTO } from '../config/multer.js';
+import { CAMPO_ARCHIVO_CONSENTIMIENTO, LIMITES_POR_CAMPO } from '../config/multer.js';
 
 interface RespuestaError {
   status: number;
@@ -66,27 +66,40 @@ function traducirErrorPrisma(error: Prisma.PrismaClientKnownRequestError): Respu
           detalles: error.meta,
         },
       };
+    case 'P2034':
+      return {
+        status: 409,
+        cuerpo: {
+          ok: false,
+          codigo: 'CONFLICTO_CONCURRENTE',
+          mensaje: 'Otra operación modificó los mismos datos al mismo tiempo. Inténtalo de nuevo',
+        },
+      };
     default:
       return null;
   }
 }
 
 // Errores lanzados por multer al recibir archivos (tamaño, cantidad o campo inesperado).
-function traducirErrorMulter(error: multer.MulterError): RespuestaError {
+// campoEsperado: campo declarado por la ruta (ver recibirArchivo en config/multer.ts).
+function traducirErrorMulter(error: multer.MulterError, campoEsperado: string): RespuestaError {
   if (error.code === 'LIMIT_FILE_SIZE') {
+    const limite = LIMITES_POR_CAMPO[campoEsperado];
     return {
       status: 413,
       cuerpo: {
         ok: false,
         codigo: 'ARCHIVO_DEMASIADO_GRANDE',
-        mensaje: 'El archivo supera el tamaño máximo permitido de 5 MB',
+        mensaje: limite
+          ? `El archivo supera el tamaño máximo permitido de ${limite}`
+          : 'El archivo supera el tamaño máximo permitido',
       },
     };
   }
 
   const mensajes: Partial<Record<multer.ErrorCode, string>> = {
     LIMIT_FILE_COUNT: 'Solo se permite enviar un archivo',
-    LIMIT_UNEXPECTED_FILE: `Envía el archivo en el campo "${CAMPO_ARCHIVO_CONSENTIMIENTO}"`,
+    LIMIT_UNEXPECTED_FILE: `Envía el archivo en el campo "${campoEsperado}"`,
     LIMIT_FIELD_COUNT: 'No se permiten campos adicionales junto al archivo',
   };
   return {
@@ -112,7 +125,7 @@ function esErrorHttpPublico(error: unknown): error is { status: number; expose: 
   );
 }
 
-function normalizarError(error: unknown): RespuestaError {
+function normalizarError(error: unknown, campoArchivo: string): RespuestaError {
   if (error instanceof AppError) {
     const detalles = error.detalles;
     return {
@@ -131,7 +144,7 @@ function normalizarError(error: unknown): RespuestaError {
   }
 
   if (error instanceof multer.MulterError) {
-    return traducirErrorMulter(error);
+    return traducirErrorMulter(error, campoArchivo);
   }
 
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
@@ -177,6 +190,8 @@ export const errorMiddleware: ErrorRequestHandler = (error: unknown, _req, res, 
     console.error(error);
   }
 
-  const respuesta = normalizarError(error);
+  const campoLocal: unknown = res.locals.campoArchivo;
+  const campoArchivo = typeof campoLocal === 'string' ? campoLocal : CAMPO_ARCHIVO_CONSENTIMIENTO;
+  const respuesta = normalizarError(error, campoArchivo);
   res.status(respuesta.status).json(respuesta.cuerpo);
 };

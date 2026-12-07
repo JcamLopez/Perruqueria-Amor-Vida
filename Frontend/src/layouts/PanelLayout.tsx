@@ -37,7 +37,7 @@ export function PanelLayout() {
         onCerrarSesion={cerrarSesion}
         cerrandoSesion={cerrandoSesion}
       />
-      <div className="flex min-h-dvh flex-col lg:pl-64">
+      <div className="flex min-h-dvh flex-col lg:pl-64 print:min-h-0 print:pl-0">
         <BarraSuperior
           onAbrirMenu={() => setMenuAbierto(true)}
           onCerrarSesion={cerrarSesion}
