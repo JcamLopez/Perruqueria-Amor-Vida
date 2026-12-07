@@ -41,12 +41,12 @@ export function estaVigenteCampana(campana: Pick<CampanaEvaluable, 'activo' | 'f
 
 const MILISEGUNDOS_POR_DIA = 24 * 60 * 60 * 1000;
 
-function sumarDias(dia: string, dias: number): string {
+export function sumarDias(dia: string, dias: number): string {
   return fechaADia(new Date(new Date(`${dia}T00:00:00.000Z`).getTime() + dias * MILISEGUNDOS_POR_DIA));
 }
 
 // Semana ISO (lunes a domingo): devuelve su lunes, su domingo y su clave "AAAA-Www".
-function semanaDe(dia: string): { lunes: string; domingo: string; clave: string } {
+export function semanaDe(dia: string): { lunes: string; domingo: string; clave: string } {
   const fecha = new Date(`${dia}T00:00:00.000Z`);
   const lunes = sumarDias(dia, -((fecha.getUTCDay() + 6) % 7));
   // El año y el número de la semana los define su jueves.

@@ -15,7 +15,7 @@ function saludoSegunHora(fecha: Date): string {
 export function InicioPanelPage() {
   const { usuario, tienePermiso } = useAuth();
   const { disponibles, proximos } = filtrarNavegacion(tienePermiso);
-  const accesos = disponibles.filter((item) => item.ruta !== '/panel');
+  const accesos = disponibles.filter((item) => item.ruta !== '/panel/inicio');
   const primerNombre = usuario?.nombreCompleto.trim().split(/\s+/)[0] ?? '';
 
   return (

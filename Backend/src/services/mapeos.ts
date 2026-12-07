@@ -391,6 +391,18 @@ export function mapearProducto(producto: Producto & { categoria: CategoriaProduc
   };
 }
 
+// Producto que aparece en las alertas del dashboard.
+export function mapearProductoAlerta(producto: Producto & { categoria: CategoriaProducto }) {
+  return {
+    id: producto.id,
+    nombre: producto.nombre,
+    categoria: producto.categoria.nombre,
+    stockActual: producto.stockActual,
+    stockMinimo: producto.stockMinimo,
+    fechaVencimiento: producto.fechaVencimiento ? fechaADia(producto.fechaVencimiento) : null,
+  };
+}
+
 // Productos que ofrece la caja, con las promociones que hoy se les pueden aplicar.
 export function mapearProductoVendible(
   producto: Producto & { categoria: CategoriaProducto },

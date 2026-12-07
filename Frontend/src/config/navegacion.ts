@@ -32,7 +32,7 @@ export const NAVEGACION_PANEL: ItemNavegacion[] = [
   {
     etiqueta: 'Inicio',
     descripcion: 'Resumen y accesos rápidos',
-    ruta: '/panel',
+    ruta: '/panel/inicio',
     icono: House,
     permisos: [],
     disponible: true,
@@ -131,7 +131,7 @@ export const NAVEGACION_PANEL: ItemNavegacion[] = [
     ruta: '/panel/dashboard',
     icono: ChartColumn,
     permisos: [PERMISOS.dashboardVer],
-    disponible: false,
+    disponible: true,
   },
   {
     etiqueta: 'Datos del negocio',

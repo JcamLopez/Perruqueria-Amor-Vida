@@ -7,6 +7,7 @@ import { CategoriasPage } from '../pages/panel/CategoriasPage';
 import { FidelizacionEntregasPage } from '../pages/panel/FidelizacionEntregasPage';
 import { FidelizacionPage } from '../pages/panel/FidelizacionPage';
 import { FidelizacionProgresoPage } from '../pages/panel/FidelizacionProgresoPage';
+import { DashboardPage } from '../pages/panel/DashboardPage';
 import { InicioPanelPage } from '../pages/panel/InicioPanelPage';
 import { MascotaFichaPage } from '../pages/panel/MascotaFichaPage';
 import { MascotasPage } from '../pages/panel/MascotasPage';
@@ -25,6 +26,7 @@ import { VentaDetallePage } from '../pages/panel/VentaDetallePage';
 import { VentaNuevaPage } from '../pages/panel/VentaNuevaPage';
 import { VentasPage } from '../pages/panel/VentasPage';
 import { ProtectedRoute } from './ProtectedRoute';
+import { RedirigirInicio } from './RedirigirInicio';
 import { SoloInvitadoRoute } from './SoloInvitadoRoute';
 
 const router = createBrowserRouter([
@@ -42,7 +44,16 @@ const router = createBrowserRouter([
       </ProtectedRoute>
     ),
     children: [
-      { index: true, element: <InicioPanelPage /> },
+      { index: true, element: <RedirigirInicio /> },
+      { path: 'inicio', element: <InicioPanelPage /> },
+      {
+        path: 'dashboard',
+        element: (
+          <ProtectedRoute permiso={PERMISOS.dashboardVer}>
+            <DashboardPage />
+          </ProtectedRoute>
+        ),
+      },
       {
         path: 'roles',
         element: (

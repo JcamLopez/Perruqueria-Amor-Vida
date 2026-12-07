@@ -16,7 +16,7 @@ import {
 const TIPOS_DESCUENTO = ['PORCENTAJE', 'PRECIO_FIJO', 'DOS_POR_UNO'] as const;
 const ALCANCES = ['SERVICIO', 'PAQUETE', 'PRODUCTO', 'GENERAL'] as const;
 
-function esDiaDeCalendario(valor: string): boolean {
+export function esDiaDeCalendario(valor: string): boolean {
   const fecha = new Date(`${valor}T00:00:00.000Z`);
   return !Number.isNaN(fecha.getTime()) && fecha.toISOString().slice(0, 10) === valor;
 }

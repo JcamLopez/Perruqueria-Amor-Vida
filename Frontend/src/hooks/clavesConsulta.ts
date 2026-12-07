@@ -9,3 +9,4 @@ export const CLAVE_PRODUCTOS = ['productos'] as const;
 export const CLAVE_CATEGORIAS = ['categorias-productos'] as const;
 export const CLAVE_VENTAS = ['ventas'] as const;
 export const CLAVE_FIDELIZACION = ['fidelizacion'] as const;
+export const CLAVE_DASHBOARD = ['dashboard'] as const;

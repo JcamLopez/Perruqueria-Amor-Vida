@@ -23,3 +23,15 @@ export function ayudaPrecio(valor: string): string {
   const numero = leerPrecio(valor);
   return numero === null ? 'En pesos colombianos, sin puntos de miles.' : `Se mostrará como ${formatearCOP(numero)}.`;
 }
+
+// Pesos en forma abreviada para ejes de gráficos ("$ 80 mil", "$ 1,2 M").
+const formatoCompacto = new Intl.NumberFormat('es-CO', {
+  style: 'currency',
+  currency: 'COP',
+  notation: 'compact',
+  maximumFractionDigits: 1,
+});
+
+export function formatearCOPCompacto(valor: number): string {
+  return formatoCompacto.format(valor);
+}
