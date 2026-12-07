@@ -1,6 +1,8 @@
 import { Clock, MapPin, MessageCircle, Navigation, Phone } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useAnimacionEntrada } from '../../hooks/useAnimacionEntrada';
 import type { Negocio } from '../../types/negocio.types';
+import { RedesSociales, redesConfiguradas } from './RedesSociales';
 import { Seccion } from './Seccion';
 
 function Dato({ icono, titulo, children }: { icono: ReactNode; titulo: string; children: ReactNode }) {
@@ -18,14 +20,20 @@ function Dato({ icono, titulo, children }: { icono: ReactNode; titulo: string; c
 }
 
 export function ContactoPublico({ negocio, whatsapp }: { negocio: Negocio; whatsapp: string | null }) {
+  const revelar = useAnimacionEntrada<HTMLDivElement>();
   const ubicacion = [negocio.direccion, negocio.barrio, negocio.ciudad].filter(Boolean).join(', ');
-  const hayDatos = ubicacion || negocio.horarios || negocio.telefono || whatsapp || negocio.urlGoogleMaps;
+  const hayRedes = redesConfiguradas(negocio).length > 0;
+  const hayDatos = ubicacion || negocio.horarios || negocio.telefono || whatsapp || negocio.urlGoogleMaps || hayRedes;
   if (!hayDatos) return null;
 
   return (
     <Seccion id="ubicacion" antetitulo="Te esperamos" titulo="Contacto, horarios y ubicación" fondo="crema">
-      <div className="grid gap-6 rounded-modal border border-borde bg-superficie p-5 shadow-suave sm:p-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-12">
-        <div className="grid gap-7 sm:grid-cols-2">
+      <div
+        ref={revelar}
+        data-revelar
+        className="grid gap-6 rounded-modal border border-borde bg-superficie p-5 shadow-suave sm:p-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-12"
+      >
+        <div className="grid content-start gap-7 sm:grid-cols-2">
           {ubicacion && (
             <Dato icono={<MapPin aria-hidden className="size-5" />} titulo="Dirección">
               <address className="not-italic">{ubicacion}</address>
@@ -73,6 +81,12 @@ export function ContactoPublico({ negocio, whatsapp }: { negocio: Negocio; whats
               <Navigation aria-hidden className="size-5" />
               Cómo llegar
             </a>
+          )}
+          {hayRedes && (
+            <div className="mt-2 flex flex-col gap-3 border-t border-borde pt-4">
+              <p className="text-sm font-semibold text-texto">Síguenos y mira más consentidos</p>
+              <RedesSociales redes={negocio} nombre={negocio.nombreComercial} />
+            </div>
           )}
         </div>
       </div>

@@ -47,6 +47,7 @@ perruqueria-amor-y-vida/
 │   │   └── seed.ts                     # Semillas: permisos, roles base, admin, servicios, categorías y config negocio
 │   ├── uploads/
 │   │   ├── publico/catalogo/           # Imágenes visibles en la vitrina pública
+│   │   ├── publico/galeria/            # Fotos Antes/Después y portadas de video de la galería pública
 │   │   └── privado/                    # NUNCA servido estáticamente
 │   │       ├── consentimientos/        # PDFs/fotos de consentimientos informados
 │   │       ├── fotos-mascotas/         # Foto de perfil de cada mascota
@@ -73,7 +74,7 @@ perruqueria-amor-y-vida/
     ├── public/                         # Recursos estáticos (logo, favicon, robots.txt)
     ├── src/
     │   ├── components/                 # Componentes UI reutilizables (Button, Input, Modal, Table, BadgeBravo, SeoHead, etc.)
-    │   ├── config/                     # env.ts (URL de API), constantes de permisos y configuración global
+    │   ├── config/                     # env.ts (URL de API), constantes de permisos, configuración global y creditos.ts (firma del desarrollador en el pie público; no editable desde el panel)
     │   ├── context/                    # AuthContext.tsx (usuario autenticado, JWT y lista de permisos activos)
     │   ├── features/                   # Componentes y lógica específica agrupada por módulo de negocio
     │   │   ├── auth/
@@ -90,6 +91,7 @@ perruqueria-amor-y-vida/
     │   │   ├── usuarios/
     │   │   ├── roles/
     │   │   ├── configuracion/          # Datos públicos del negocio para vitrina y SEO local
+    │   │   ├── galeria/                # CRUD de la galería pública (Antes/Después y videos)
     │   │   └── publico/
     │   ├── hooks/                      # Custom hooks (useAuth, usePermiso, useDebounce, hooks de React Query por módulo)
     │   ├── layouts/                    # PublicLayout.tsx (navbar/footer vitrina) y PanelLayout.tsx (sidebar/menú móvil por permisos)
@@ -118,10 +120,15 @@ perruqueria-amor-y-vida/
 ## 4. Contrato de API REST (Endpoints Principales)
 
 * **Públicos (sin JWT):**
-  * `GET /api/publico/catalogo` — Servicios, paquetes, promociones vigentes, campañas, datos públicos del negocio y productos con `visible_publico = true` y `activo = true`.
+  * `GET /api/publico/catalogo` — Servicios, paquetes, promociones vigentes, campañas, datos públicos del negocio (incluidas las redes sociales), productos con `visible_publico = true` y `activo = true`, y `galeria`: publicaciones activas, visibles y completas (Antes y Después solo con las dos fotos), en su `orden`, sin estados internos ni nombres de archivo.
   * `POST /api/publico/fidelizacion/consultar` — Recibe `{ documento }`, aplica `rate-limit` (10 consultas cada 10 minutos por IP; detrás de un proxy hay que configurar `trust proxy`), retorna únicamente primer nombre y avance/faltante en campañas activas y visibles al público.
   * `GET /sitemap.xml` — Sitemap dinámico con las rutas públicas indexables para Google.
-* **Datos del negocio (JWT + `configuracion.gestionar`):** `GET|PUT /api/negocio` (registro único de `configuracion_negocio`; WhatsApp en formato internacional).
+* **Datos del negocio (JWT + `configuracion.gestionar`):** `GET|PUT /api/negocio` (registro único de `configuracion_negocio`; WhatsApp en formato internacional; `instagramUrl`, `facebookUrl` y `tiktokUrl` opcionales, vacío = `null`, solo `https://` del dominio de cada red: `instagram.com`, `facebook.com`/`fb.com`, `tiktok.com`, validado en `Backend/src/utils/enlaces.ts`).
+* **Galería pública "Transformaciones y videos" (JWT + `configuracion.gestionar`, solo Administrador):** modelo `PublicacionGaleria` (`publicaciones_galeria`): `tipo` `ANTES_DESPUES | VIDEO` (inmutable), `titulo`, `descripcion`, `orden`, `visiblePublico`, `activo`, `imagenAntesRuta`, `imagenDespuesRuta`, `videoUrl` (solo enlace externo https de YouTube, YouTube Shorts, Instagram Reels o TikTok; nunca se suben videos) y `miniaturaRuta` (portada opcional para Instagram/TikTok). Sin relación con mascotas ni órdenes.
+  * `GET|POST /api/galeria`, `GET|PUT|DELETE /api/galeria/:id` (borrado físico junto con sus archivos), `PATCH /api/galeria/:id/estado` (`activo` y/o `visiblePublico`) y `PUT /api/galeria/orden` (`{ ids }` con todas las publicaciones; se guarda en una transacción).
+  * `POST|DELETE /api/galeria/:id/imagen/:campo` con `campo` = `antes | despues` (Antes y Después) o `miniatura` (Video). Campo multipart `imagen_galeria`: `JPG`, `JPEG`, `PNG` o `WEBP` hasta 5 MB, firma binaria verificada, nombre generado y borrado del archivo anterior. Se guardan en `uploads/publico/galeria` y se sirven en `/uploads/galeria/...`.
+  * Panel: `/panel/galeria` (crear, editar, mostrar/ocultar, activar, ordenar con flechas y eliminar). Las fotos se reducen en el navegador a máx. 1600 px antes de subirlas.
+  * Página pública: sección `#galeria` con deslizador Antes/Después accesible (puntero y teclado) y videos: YouTube con fachada (portada de `i.ytimg.com`) que carga el iframe de `www.youtube-nocookie.com` solo al hacer clic; Instagram y TikTok se abren en pestaña nueva. Si el sitio se publica con CSP, permitir `frame-src https://www.youtube-nocookie.com` e `img-src https://i.ytimg.com`.
 * **Autenticación:**
   * `POST /api/auth/login` — Valida credenciales (`bcrypt`), emite JWT (`jsonwebtoken`) y retorna perfil + lista de permisos del rol.
   * `GET /api/auth/me` — Verifica sesión actual y devuelve permisos actualizados.
@@ -146,7 +153,7 @@ perruqueria-amor-y-vida/
 
 ## 6. Estrategia de SEO Técnico (Área Pública)
 1. **Metadatos dinámicos por ruta:** Configurar `<title>`, `<meta name="description">`, `<link rel="canonical">` y etiquetas **Open Graph** (`og:title`, `og:description`, `og:image`) en cada vista pública (`/`, `/catalogo`, `/fidelizacion`).
-2. **Datos estructurados JSON-LD (`Schema.org`):** Inyectar un bloque `<script type="application/ld+json">` de tipo `LocalBusiness` / `PetStore` en el área pública con nombre del negocio, dirección, ciudad, teléfono, horarios y catálogo de servicios (`hasOfferCatalog`).
+2. **Datos estructurados JSON-LD (`Schema.org`):** Inyectar un bloque `<script type="application/ld+json">` de tipo `LocalBusiness` / `PetStore` en el área pública con nombre del negocio, dirección, ciudad, teléfono, horarios y catálogo de servicios (`hasOfferCatalog`), más `sameAs` con las redes sociales configuradas.
 3. **Control de rastreo (`robots.txt` y `sitemap.xml`):**
    * `Frontend/public/robots.txt`: Permitir indexación de rutas públicas y bloquear explícitamente `/panel` y `/login` (`Disallow: /panel`, `Disallow: /login`).
    * Las rutas `/panel/*` y `/login` deben incluir `<meta name="robots" content="noindex, nofollow" />`.

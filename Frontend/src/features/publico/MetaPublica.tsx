@@ -24,6 +24,9 @@ export function MetaPublica({ negocio, servicios }: MetaPublicaProps) {
   const descripcion = negocio?.descripcionSeo ?? DESCRIPCION_POR_DEFECTO;
   const url = `${window.location.origin}/`;
   const imagen = `${window.location.origin}/Logo.jpeg`;
+  const redes = [negocio?.instagramUrl, negocio?.facebookUrl, negocio?.tiktokUrl].filter(
+    (url): url is string => Boolean(url),
+  );
 
   const datosEstructurados = {
     '@context': 'https://schema.org',
@@ -44,6 +47,8 @@ export function MetaPublica({ negocio, servicios }: MetaPublicaProps) {
         }
       : {}),
     ...(negocio?.urlGoogleMaps ? { hasMap: negocio.urlGoogleMaps } : {}),
+    // Perfiles oficiales: ayudan a Google a relacionar el negocio con sus redes.
+    ...(redes.length > 0 ? { sameAs: redes } : {}),
     ...(servicios.length > 0
       ? {
           hasOfferCatalog: {

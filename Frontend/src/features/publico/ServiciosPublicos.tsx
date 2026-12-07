@@ -1,9 +1,11 @@
 import { Check, Gift, Scissors } from 'lucide-react';
 import type { ItemPublico, PaquetePublico } from '../../types/publico.types';
+import { useAnimacionEntrada } from '../../hooks/useAnimacionEntrada';
 import { Seccion } from './Seccion';
 import { TarjetaItem } from './TarjetaItem';
 
 export function ServiciosPublicos({ servicios }: { servicios: ItemPublico[] }) {
+  const revelar = useAnimacionEntrada<HTMLDivElement>();
   if (servicios.length === 0) return null;
   return (
     <Seccion
@@ -11,8 +13,9 @@ export function ServiciosPublicos({ servicios }: { servicios: ItemPublico[] }) {
       antetitulo="Lo que hacemos"
       titulo="Servicios para tu mascota"
       descripcion="Cuidado profesional y paciente para que tu peludo se vea y se sienta increíble."
+      fondo="crema"
     >
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div ref={revelar} data-revelar-grupo className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {servicios.map((servicio) => (
           <TarjetaItem
             key={servicio.id}
@@ -27,6 +30,7 @@ export function ServiciosPublicos({ servicios }: { servicios: ItemPublico[] }) {
 }
 
 export function PaquetesPublicos({ paquetes }: { paquetes: PaquetePublico[] }) {
+  const revelar = useAnimacionEntrada<HTMLDivElement>();
   if (paquetes.length === 0) return null;
   return (
     <Seccion
@@ -36,7 +40,7 @@ export function PaquetesPublicos({ paquetes }: { paquetes: PaquetePublico[] }) {
       descripcion="Combina varios servicios en una sola visita."
       fondo="crema"
     >
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div ref={revelar} data-revelar-grupo className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {paquetes.map((paquete) => (
           <TarjetaItem
             key={paquete.id}

@@ -5,6 +5,7 @@ import {
   Contact,
   Gift,
   House,
+  Images,
   Layers,
   type LucideIcon,
   Package,
@@ -131,6 +132,14 @@ export const NAVEGACION_PANEL: ItemNavegacion[] = [
     ruta: '/panel/dashboard',
     icono: ChartColumn,
     permisos: [PERMISOS.dashboardVer],
+    disponible: true,
+  },
+  {
+    etiqueta: 'Galería',
+    descripcion: 'Transformaciones y videos de la página pública',
+    ruta: '/panel/galeria',
+    icono: Images,
+    permisos: [PERMISOS.configuracionGestionar],
     disponible: true,
   },
   {

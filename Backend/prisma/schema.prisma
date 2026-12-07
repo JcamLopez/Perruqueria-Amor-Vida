@@ -434,7 +434,39 @@ model ConfiguracionNegocio {
   whatsapp       String?   @db.VarChar(30)
   horarios       String?   @db.VarChar(255)
   urlGoogleMaps  String?   @map("url_google_maps") @db.VarChar(255)
+  // Redes sociales (solo https del dominio de cada red).
+  instagramUrl   String?   @map("instagram_url") @db.VarChar(255)
+  facebookUrl    String?   @map("facebook_url") @db.VarChar(255)
+  tiktokUrl      String?   @map("tiktok_url") @db.VarChar(255)
   actualizadoEn  DateTime  @updatedAt @map("actualizado_en")
 
   @@map("configuracion_negocio")
+}
+
+enum TipoPublicacionGaleria {
+  ANTES_DESPUES
+  VIDEO
+}
+
+// Galería pública "Transformaciones y videos". Contenido público explícito del administrador:
+// sin relación con las fotos privadas de mascotas u órdenes (uploads/publico/galeria).
+model PublicacionGaleria {
+  id                Int                     @id @default(autoincrement())
+  // Inmutable tras la creación.
+  tipo              TipoPublicacionGaleria
+  titulo            String                  @db.VarChar(120)
+  descripcion       String?                 @db.VarChar(500)
+  orden             Int                     @default(0)
+  visiblePublico    Boolean                 @default(true) @map("visible_publico")
+  activo            Boolean                 @default(true)
+  imagenAntesRuta   String?                 @map("imagen_antes_ruta") @db.VarChar(255)
+  imagenDespuesRuta String?                 @map("imagen_despues_ruta") @db.VarChar(255)
+  // Solo enlace externo (YouTube, Shorts, Instagram Reels o TikTok).
+  videoUrl          String?                 @map("video_url") @db.VarChar(500)
+  miniaturaRuta     String?                 @map("miniatura_ruta") @db.VarChar(255)
+  creadoEn          DateTime                @default(now()) @map("creado_en")
+  actualizadoEn     DateTime                @updatedAt @map("actualizado_en")
+
+  @@index([orden])
+  @@map("publicaciones_galeria")
 }

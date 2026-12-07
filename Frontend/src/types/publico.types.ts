@@ -1,3 +1,4 @@
+import type { PublicacionPublica } from './galeria.types';
 import type { AlcanceFidelizacion, EstadoProgreso, Periodicidad, TipoMeta } from './fidelizacion.types';
 import type { Negocio } from './negocio.types';
 import type { AlcancePromocion, TipoDescuento } from './promociones.types';
@@ -60,6 +61,7 @@ export interface CatalogoPublico {
   campanas: CampanaPublica[];
   categorias: Array<{ id: number; nombre: string }>;
   productos: ProductoPublico[];
+  galeria: PublicacionPublica[];
 }
 
 export interface ProgresoPublico {

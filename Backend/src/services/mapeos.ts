@@ -7,13 +7,15 @@ import {
   type OrdenServicio,
   type Producto,
   type Promocion,
+  type PublicacionGaleria,
   type TemperamentoMascota,
   type TipoDescuento,
   type TipoItemOrden,
   type TipoItemVenta,
   type Venta,
 } from '@prisma/client';
-import { URL_IMAGENES_CATALOGO } from '../config/multer.js';
+import { URL_IMAGENES_CATALOGO, URL_IMAGENES_GALERIA } from '../config/multer.js';
+import { analizarEnlaceVideo } from '../utils/enlaces.js';
 import { tipoPorExtension } from '../utils/archivos.js';
 import { calcularEdad, formatearFechaCalendario } from '../utils/edad.js';
 import { calcularAlertas } from '../utils/inventario.js';
@@ -572,6 +574,9 @@ export function mapearNegocio(registro: ConfiguracionNegocio | null, nombrePorDe
     whatsapp: registro?.whatsapp ?? null,
     horarios: registro?.horarios ?? null,
     urlGoogleMaps: registro?.urlGoogleMaps ?? null,
+    instagramUrl: registro?.instagramUrl ?? null,
+    facebookUrl: registro?.facebookUrl ?? null,
+    tiktokUrl: registro?.tiktokUrl ?? null,
   };
 }
 
@@ -673,5 +678,52 @@ export function mapearProgresoPublico(
     periodoDesde: diaDeNegocio(ventana.desde),
     // El histórico no vence: no tiene fecha de cierre.
     periodoHasta: campana.periodicidad === 'HISTORICO' ? null : diaDeNegocio(ventana.hasta),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Galería pública "Transformaciones y videos"
+// ---------------------------------------------------------------------------
+
+const urlImagenGaleria = (archivo: string | null) => (archivo ? `${URL_IMAGENES_GALERIA}/${archivo}` : null);
+
+function datosVideo(videoUrl: string | null) {
+  const video = videoUrl ? analizarEnlaceVideo(videoUrl) : null;
+  return {
+    videoUrl: video ? videoUrl : null,
+    plataforma: video?.plataforma ?? null,
+    youtubeId: video?.youtubeId ?? null,
+    vertical: video?.vertical ?? false,
+  };
+}
+
+// Vista pública: sin estados internos ni nombres de archivo.
+export function mapearPublicacionPublica(publicacion: PublicacionGaleria) {
+  return {
+    id: publicacion.id,
+    tipo: publicacion.tipo,
+    titulo: publicacion.titulo,
+    descripcion: publicacion.descripcion,
+    imagenAntesUrl: urlImagenGaleria(publicacion.imagenAntesRuta),
+    imagenDespuesUrl: urlImagenGaleria(publicacion.imagenDespuesRuta),
+    miniaturaUrl: urlImagenGaleria(publicacion.miniaturaRuta),
+    ...datosVideo(publicacion.videoUrl),
+  };
+}
+
+// Vista del panel: incluye estado, orden y si ya se puede publicar.
+export function mapearPublicacionGaleria(publicacion: PublicacionGaleria) {
+  return {
+    ...mapearPublicacionPublica(publicacion),
+    orden: publicacion.orden,
+    visiblePublico: publicacion.visiblePublico,
+    activo: publicacion.activo,
+    // Antes y Después solo se publica con las dos fotos.
+    completa:
+      publicacion.tipo === 'VIDEO'
+        ? publicacion.videoUrl !== null
+        : publicacion.imagenAntesRuta !== null && publicacion.imagenDespuesRuta !== null,
+    creadoEn: publicacion.creadoEn,
+    actualizadoEn: publicacion.actualizadoEn,
   };
 }

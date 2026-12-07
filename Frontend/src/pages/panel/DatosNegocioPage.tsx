@@ -3,6 +3,7 @@ import { ExternalLink, MessageCircle } from 'lucide-react';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { EncabezadoPagina } from '../../components/EncabezadoPagina';
+import { IconoFacebook, IconoInstagram, IconoTiktok } from '../../components/IconosMarca';
 import { EstadoConsulta } from '../../components/EstadoConsulta';
 import { MetaPrivada } from '../../components/MetaPrivada';
 import { Alert } from '../../components/ui/Alert';
@@ -28,6 +29,9 @@ const CAMPOS = [
   'whatsapp',
   'horarios',
   'urlGoogleMaps',
+  'instagramUrl',
+  'facebookUrl',
+  'tiktokUrl',
 ] as const;
 
 function aFormulario(negocio: Negocio): NegocioFormularioEntrada {
@@ -139,6 +143,56 @@ function FormularioNegocio({ negocio }: { negocio: Negocio }) {
           error={errors.urlGoogleMaps?.message}
           {...register('urlGoogleMaps')}
         />
+      </Card>
+
+      <Card className="flex flex-col gap-4 p-5">
+        <div>
+          <h2 className="text-base font-bold text-texto">Redes sociales (opcional)</h2>
+          <p className="mt-1 text-sm text-texto-suave">
+            Solo se muestran en la página pública las redes que tengan enlace.
+          </p>
+        </div>
+        <div className="grid gap-4 lg:grid-cols-3">
+          <div className="flex items-start gap-3">
+            <IconoInstagram className="mt-8 size-5 shrink-0 text-marca-700" />
+            <div className="min-w-0 flex-1">
+              <Input
+                etiqueta="Instagram"
+                type="url"
+                placeholder="https://instagram.com/tu-cuenta"
+                maxLength={255}
+                error={errors.instagramUrl?.message}
+                {...register('instagramUrl')}
+              />
+            </div>
+          </div>
+          <div className="flex items-start gap-3">
+            <IconoFacebook className="mt-8 size-5 shrink-0 text-marca-700" />
+            <div className="min-w-0 flex-1">
+              <Input
+                etiqueta="Facebook"
+                type="url"
+                placeholder="https://facebook.com/tu-pagina"
+                maxLength={255}
+                error={errors.facebookUrl?.message}
+                {...register('facebookUrl')}
+              />
+            </div>
+          </div>
+          <div className="flex items-start gap-3">
+            <IconoTiktok className="mt-8 size-5 shrink-0 text-marca-700" />
+            <div className="min-w-0 flex-1">
+              <Input
+                etiqueta="TikTok"
+                type="url"
+                placeholder="https://tiktok.com/@tu-cuenta"
+                maxLength={255}
+                error={errors.tiktokUrl?.message}
+                {...register('tiktokUrl')}
+              />
+            </div>
+          </div>
+        </div>
       </Card>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">

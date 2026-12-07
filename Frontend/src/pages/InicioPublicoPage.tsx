@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { EstadoConsulta } from '../components/EstadoConsulta';
+import { GaleriaPublica } from '../features/publico/GaleriaPublica';
 import { BotonWhatsappFlotante } from '../features/publico/BotonWhatsappFlotante';
 import { CatalogoProductos } from '../features/publico/CatalogoProductos';
 import { ConsultorPremios } from '../features/publico/ConsultorPremios';
@@ -9,6 +10,7 @@ import { MetaPublica } from '../features/publico/MetaPublica';
 import { OfertasPublicas } from '../features/publico/OfertasPublicas';
 import { PiePublico } from '../features/publico/PiePublico';
 import { PortadaPublica } from '../features/publico/PortadaPublica';
+import { redesConfiguradas } from '../features/publico/RedesSociales';
 import { PaquetesPublicos, ServiciosPublicos } from '../features/publico/ServiciosPublicos';
 import { MENSAJE_AGENDAR, NOMBRE_POR_DEFECTO } from '../features/publico/textosPublicos';
 import { useAuth } from '../hooks/useAuth';
@@ -17,19 +19,20 @@ import { extraerMensajeError } from '../services/api';
 import type { CatalogoPublico } from '../types/publico.types';
 import { enlaceWhatsapp } from '../utils/whatsapp';
 
-// Enlaces del menú solo hacia secciones que se muestran.
+// Enlaces del menú en el orden del recorrido y solo hacia secciones que se muestran.
 function enlacesDisponibles(catalogo: CatalogoPublico | undefined): EnlaceSeccion[] {
   const negocio = catalogo?.negocio;
   const hayContacto = Boolean(
     negocio &&
       (negocio.direccion || negocio.barrio || negocio.ciudad || negocio.horarios || negocio.telefono ||
-        negocio.whatsapp || negocio.urlGoogleMaps),
+        negocio.whatsapp || negocio.urlGoogleMaps || redesConfiguradas(negocio).length > 0),
   );
   return [
-    { href: '#servicios', texto: 'Servicios', visible: (catalogo?.servicios.length ?? 0) > 0 },
+    { href: '#galeria', texto: 'Galería', visible: (catalogo?.galeria.length ?? 0) > 0 },
     { href: '#paquetes', texto: 'Paquetes', visible: (catalogo?.paquetes.length ?? 0) > 0 },
-    { href: '#productos', texto: 'Productos', visible: (catalogo?.productos.length ?? 0) > 0 },
     { href: '#premios', texto: 'Tus premios', visible: true },
+    { href: '#servicios', texto: 'Servicios', visible: (catalogo?.servicios.length ?? 0) > 0 },
+    { href: '#productos', texto: 'Productos', visible: (catalogo?.productos.length ?? 0) > 0 },
     { href: '#ubicacion', texto: 'Ubicación', visible: hayContacto },
   ]
     .filter((enlace) => enlace.visible)
@@ -67,33 +70,38 @@ export function InicioPublicoPage() {
           whatsapp={whatsapp}
         />
 
-        <ConsultorPremios />
-
+        {/* Recorrido: lo más visual y emocional arriba; lo que el cliente ya venía buscando, después. */}
         {!catalogo ? (
-          <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6">
-            <EstadoConsulta
-              cargando={consulta.isPending}
-              error={consulta.isError ? extraerMensajeError(consulta.error) : null}
-              vacio={false}
-              textoCargando="Cargando nuestro catálogo"
-              mensajeVacio={null}
-              onReintentar={() => void consulta.refetch()}
-            >
-              {null}
-            </EstadoConsulta>
-          </div>
+          <>
+            <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6">
+              <EstadoConsulta
+                cargando={consulta.isPending}
+                error={consulta.isError ? extraerMensajeError(consulta.error) : null}
+                vacio={false}
+                textoCargando="Cargando nuestro catálogo"
+                mensajeVacio={null}
+                onReintentar={() => void consulta.refetch()}
+              >
+                {null}
+              </EstadoConsulta>
+            </div>
+            {/* El consultor no depende del catálogo: sigue disponible aunque este falle. */}
+            <ConsultorPremios />
+          </>
         ) : (
           <>
+            <GaleriaPublica publicaciones={catalogo.galeria} />
             <OfertasPublicas promociones={catalogo.promociones} campanas={catalogo.campanas} />
-            <ServiciosPublicos servicios={catalogo.servicios} />
             <PaquetesPublicos paquetes={catalogo.paquetes} />
+            <ConsultorPremios />
+            <ServiciosPublicos servicios={catalogo.servicios} />
             <CatalogoProductos catalogo={catalogo} whatsapp={numeroWhatsapp} />
             <ContactoPublico negocio={catalogo.negocio} whatsapp={whatsapp} />
           </>
         )}
       </main>
 
-      <PiePublico nombre={nombre} enlaces={enlaces} sesionIniciada={usuario !== null} />
+      <PiePublico nombre={nombre} enlaces={enlaces} sesionIniciada={usuario !== null} redes={negocio} />
       {whatsapp && <BotonWhatsappFlotante enlace={whatsapp} />}
     </div>
   );

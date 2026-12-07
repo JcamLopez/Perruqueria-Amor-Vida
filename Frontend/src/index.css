@@ -77,6 +77,19 @@
     from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: none; }
   }
+  /* Página pública: entrada al hacer scroll, destello del WhatsApp y pulso de insignias. */
+  @keyframes entrada-suave {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes destello {
+    0% { box-shadow: 0 0 0 0 rgb(91 31 130 / 0.45); }
+    35%, 100% { box-shadow: 0 0 0 16px rgb(91 31 130 / 0); }
+  }
+  @keyframes pulso-suave {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+  }
 }
 
 @layer base {
@@ -120,4 +133,135 @@
   background-size: 10px 4px;
   background-repeat: repeat-x;
   background-position: left center;
+}
+
+/* ---------------------------------------------------------------------------
+   Animaciones de la página pública. Solo con movimiento permitido: con
+   "reducir movimiento" el contenido se muestra quieto y completo desde el inicio.
+   El hook useAnimacionEntrada marca data-revelado cuando el bloque entra en pantalla.
+   --------------------------------------------------------------------------- */
+
+/* Anillo que se expande y desvanece; se añade a botones con posición (relative o fixed). */
+.destello::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-revelar]:not([data-revelado]),
+  [data-revelar-grupo]:not([data-revelado]) > * {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  [data-revelar][data-revelado] {
+    animation: entrada-suave 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  /* Tarjetas escalonadas: 70 ms entre cada una, con tope para listas largas. */
+  [data-revelar-grupo][data-revelado] > * {
+    animation: entrada-suave 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: 490ms;
+  }
+  [data-revelar-grupo][data-revelado] > :nth-child(1) { animation-delay: 0ms; }
+  [data-revelar-grupo][data-revelado] > :nth-child(2) { animation-delay: 70ms; }
+  [data-revelar-grupo][data-revelado] > :nth-child(3) { animation-delay: 140ms; }
+  [data-revelar-grupo][data-revelado] > :nth-child(4) { animation-delay: 210ms; }
+  [data-revelar-grupo][data-revelado] > :nth-child(5) { animation-delay: 280ms; }
+  [data-revelar-grupo][data-revelado] > :nth-child(6) { animation-delay: 350ms; }
+  [data-revelar-grupo][data-revelado] > :nth-child(7) { animation-delay: 420ms; }
+
+  /* Insignias de promoción: dos pulsos suaves al aparecer. */
+  [data-revelado] .pulso-insignia {
+    animation: pulso-suave 700ms ease-in-out 700ms 2;
+  }
+
+  .destello::after {
+    animation: destello 4s ease-out 1.5s infinite;
+  }
+}
+
+/* Tarjetas interactivas de la página pública (useEfecto3D) y entrada al filtrar productos. */
+.tarjeta-3d-capa {
+  transition:
+    transform 450ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 300ms ease,
+    border-color 300ms ease;
+}
+.relieve,
+.relieve-imagen,
+.relieve-insignia,
+.relieve-precio {
+  transform-style: preserve-3d;
+  transition: transform 450ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tarjeta-3d:hover > .tarjeta-3d-capa {
+    box-shadow: 0 24px 40px -18px color-mix(in srgb, var(--color-marca-700) 38%, transparent);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .tarjeta-3d-capa {
+    transform-style: preserve-3d;
+  }
+  .tarjeta-3d[data-elevada] > .tarjeta-3d-capa {
+    transform: perspective(900px) translateY(-4px) rotateX(var(--giro-x)) rotateY(var(--giro-y));
+    transition-duration: 90ms, 300ms, 300ms;
+  }
+  .tarjeta-3d[data-elevada] .relieve-imagen {
+    transform: translateZ(12px);
+  }
+  .tarjeta-3d[data-elevada] .relieve-insignia {
+    transform: translateZ(32px);
+  }
+  .tarjeta-3d[data-elevada] .relieve-precio {
+    transform: translateZ(24px);
+  }
+}
+
+@media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  .tarjeta-3d-capa {
+    transition-duration: 150ms;
+  }
+  .tarjeta-3d:active > .tarjeta-3d-capa {
+    transform: scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-filtrado] > * {
+    animation: entrada-suave 380ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: 270ms;
+  }
+  [data-filtrado] > :nth-child(1) { animation-delay: 0ms; }
+  [data-filtrado] > :nth-child(2) { animation-delay: 45ms; }
+  [data-filtrado] > :nth-child(3) { animation-delay: 90ms; }
+  [data-filtrado] > :nth-child(4) { animation-delay: 135ms; }
+  [data-filtrado] > :nth-child(5) { animation-delay: 180ms; }
+  [data-filtrado] > :nth-child(6) { animation-delay: 225ms; }
+}
+
+/* Titular de la portada: cada palabra sube desde detrás de su propia línea. */
+.palabra-titular {
+  display: inline-block;
+  overflow: clip;
+  vertical-align: bottom;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+.palabra-titular > span {
+  display: inline-block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .palabra-titular > span {
+    animation: subir-palabra 650ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+}
+@keyframes subir-palabra {
+  from {
+    transform: translateY(115%);
+  }
 }

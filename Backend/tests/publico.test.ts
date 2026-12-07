@@ -76,6 +76,44 @@ describe('datos del negocio', () => {
     expect((body.detalles as Array<{ campo: string }>).map((d) => d.campo)).toContain(campo);
   });
 
+  it('guarda las redes sociales (vacío = null) y las publica en el catálogo', async () => {
+    const admin = await sesionAdmin();
+    const redes = {
+      instagramUrl: 'https://www.instagram.com/amoryvida',
+      facebookUrl: 'https://m.facebook.com/amoryvida',
+      tiktokUrl: 'https://www.tiktok.com/@amoryvida',
+    };
+    const guardado = await request(app).put('/api/negocio').set('Cookie', admin).send({ ...NEGOCIO, ...redes });
+    expect(guardado.status).toBe(200);
+    expect(guardado.body).toMatchObject(redes);
+    expect((await request(app).get('/api/negocio').set('Cookie', admin)).body).toMatchObject(redes);
+    expect((await catalogo()).negocio).toMatchObject(redes);
+
+    const vacio = await request(app)
+      .put('/api/negocio')
+      .set('Cookie', admin)
+      .send({ ...NEGOCIO, instagramUrl: '', facebookUrl: null });
+    expect(vacio.body).toMatchObject({ instagramUrl: null, facebookUrl: null, tiktokUrl: null });
+  });
+
+  it.each([
+    ['instagramUrl', 'http://instagram.com/amoryvida'],
+    ['instagramUrl', 'https://facebook.com/amoryvida'],
+    ['instagramUrl', 'https://instagram.com.malicioso.co/amoryvida'],
+    ['facebookUrl', 'javascript:alert(1)'],
+    ['facebookUrl', 'https://falsofacebook.com/x'],
+    ['tiktokUrl', 'https://usuario:clave@tiktok.com/@x'],
+    ['tiktokUrl', 'tiktok.com/@amoryvida'],
+  ])('rechaza la red social %s = %s', async (campo, valor) => {
+    const admin = await sesionAdmin();
+    const { status, body } = await request(app)
+      .put('/api/negocio')
+      .set('Cookie', admin)
+      .send({ ...NEGOCIO, [campo]: valor });
+    expect(status).toBe(400);
+    expect((body.detalles as Array<{ campo: string }>).map((d) => d.campo)).toContain(campo);
+  });
+
   it('normaliza números de WhatsApp', () => {
     expect(normalizarWhatsapp('+57 (300) 123-4567')).toBe('573001234567');
     expect(normalizarWhatsapp('3001234567')).toBe('573001234567');

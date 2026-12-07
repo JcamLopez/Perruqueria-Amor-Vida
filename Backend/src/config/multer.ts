@@ -94,11 +94,42 @@ export const subidaFotoPrivada = multer({
   },
 });
 
+// ---------------------------------------------------------------------------
+// Galería pública "Transformaciones y videos" (contenido público del administrador)
+// ---------------------------------------------------------------------------
+
+export const TAMANO_MAXIMO_IMAGEN_GALERIA = 5 * 1024 * 1024; // 5 MB
+
+// Dentro de la carpeta pública: se sirve en /uploads/galeria. Nunca comparte carpeta con uploads/privado.
+export const CARPETA_IMAGENES_GALERIA = join(CARPETA_PUBLICA, 'galeria');
+export const URL_IMAGENES_GALERIA = '/uploads/galeria';
+
+export const CAMPO_IMAGEN_GALERIA = 'imagen_galeria';
+
+export const subidaImagenGaleria = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: TAMANO_MAXIMO_IMAGEN_GALERIA,
+    files: 1,
+    fields: 0,
+  },
+  fileFilter: (_req, archivo, callback) => {
+    const porExtension = tipoImagenPorExtension(archivo.originalname);
+    const porMime = tipoImagenPorMime(archivo.mimetype);
+    if (!porExtension || !porMime || porExtension !== porMime) {
+      callback(new ArchivoInvalidoError('La imagen no es válida. Solo se aceptan JPG, JPEG, PNG o WEBP'));
+      return;
+    }
+    callback(null, true);
+  },
+});
+
 // Tamaño máximo legible por campo de archivo, para los mensajes de error de multer.
 export const LIMITES_POR_CAMPO: Readonly<Record<string, string>> = {
   [CAMPO_ARCHIVO_CONSENTIMIENTO]: '5 MB',
   [CAMPO_IMAGEN_CATALOGO]: '2 MB',
   [CAMPO_FOTO]: '5 MB',
+  [CAMPO_IMAGEN_GALERIA]: '5 MB',
 };
 
 // Recibe un único archivo en el campo indicado y deja registrado el campo esperado
