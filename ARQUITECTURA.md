@@ -116,8 +116,9 @@ perruqueria-amor-y-vida/
 
 * **Públicos (sin JWT):**
   * `GET /api/publico/catalogo` — Servicios, paquetes, promociones vigentes, campañas, datos públicos del negocio y productos con `visible_publico = true` y `activo = true`.
-  * `POST /api/publico/fidelizacion/consultar` — Recibe `{ documento }`, aplica `rate-limit`, retorna únicamente primer nombre y avance/faltante en campañas activas.
+  * `POST /api/publico/fidelizacion/consultar` — Recibe `{ documento }`, aplica `rate-limit` (10 consultas cada 10 minutos por IP; detrás de un proxy hay que configurar `trust proxy`), retorna únicamente primer nombre y avance/faltante en campañas activas y visibles al público.
   * `GET /sitemap.xml` — Sitemap dinámico con las rutas públicas indexables para Google.
+* **Datos del negocio (JWT + `configuracion.gestionar`):** `GET|PUT /api/negocio` (registro único de `configuracion_negocio`; WhatsApp en formato internacional).
 * **Autenticación:**
   * `POST /api/auth/login` — Valida credenciales (`bcrypt`), emite JWT (`jsonwebtoken`) y retorna perfil + lista de permisos del rol.
   * `GET /api/auth/me` — Verifica sesión actual y devuelve permisos actualizados.

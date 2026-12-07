@@ -16,7 +16,7 @@ export function normalizarTelefono(valor: string): string {
   return valor.replace(/[\s-]+/g, '');
 }
 
-const documentoSchema = z
+export const documentoSchema = z
   .string({ error: 'El documento es obligatorio' })
   .transform(normalizarDocumento)
   .pipe(

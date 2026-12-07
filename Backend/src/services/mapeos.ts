@@ -2,11 +2,13 @@ import {
   Prisma,
   type CampanaFidelizacion,
   type CategoriaProducto,
+  type ConfiguracionNegocio,
   type Especie,
   type OrdenServicio,
   type Producto,
   type Promocion,
   type TemperamentoMascota,
+  type TipoDescuento,
   type TipoItemOrden,
   type TipoItemVenta,
   type Venta,
@@ -17,7 +19,7 @@ import { calcularEdad, formatearFechaCalendario } from '../utils/edad.js';
 import { calcularAlertas } from '../utils/inventario.js';
 import { calcularLinea, calcularTotales, esEditable, leerIncluidos, transicionesDesde, type LineaMonetaria } from '../utils/ordenes.js';
 import { estadoCampana, type ProgresoCalculado } from '../utils/fidelizacion.js';
-import { estadoVigencia, estaVigente, fechaADia } from '../utils/promociones.js';
+import { estadoVigencia, estaVigente, diaDeNegocio, fechaADia } from '../utils/promociones.js';
 
 // Transforman entidades de Prisma a la forma pública de la API.
 // Nunca incluyen passwordHash ni rutas internas de archivos.
@@ -531,5 +533,124 @@ export function mapearProgreso(
     ...progreso,
     desde: ventana.desde,
     hasta: ventana.hasta,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Datos del negocio y página pública (cada campo se elige a mano: nada interno se filtra)
+// ---------------------------------------------------------------------------
+
+export function mapearNegocio(registro: ConfiguracionNegocio | null, nombrePorDefecto: string) {
+  return {
+    nombreComercial: registro?.nombreComercial ?? nombrePorDefecto,
+    descripcionSeo: registro?.descripcionSeo ?? null,
+    direccion: registro?.direccion ?? null,
+    ciudad: registro?.ciudad ?? null,
+    barrio: registro?.barrio ?? null,
+    telefono: registro?.telefono ?? null,
+    whatsapp: registro?.whatsapp ?? null,
+    horarios: registro?.horarios ?? null,
+    urlGoogleMaps: registro?.urlGoogleMaps ?? null,
+  };
+}
+
+const urlImagen = (archivo: string | null) => (archivo ? `${URL_IMAGENES_CATALOGO}/${archivo}` : null);
+
+export interface PromocionDeItem {
+  nombre: string;
+  tipoDescuento: TipoDescuento;
+  precioPromocional: number | null;
+}
+
+export function mapearItemPublico(
+  item: {
+    id: number;
+    nombre: string;
+    descripcion: string | null;
+    imagenUrl: string | null;
+    precio: Prisma.Decimal;
+  },
+  promocion: PromocionDeItem | null,
+) {
+  return {
+    id: item.id,
+    nombre: item.nombre,
+    descripcion: item.descripcion,
+    precio: item.precio.toNumber(),
+    imagenUrl: urlImagen(item.imagenUrl),
+    promocion,
+  };
+}
+
+export function mapearProductoPublico(
+  producto: Producto & { categoria: CategoriaProducto },
+  promocion: PromocionDeItem | null,
+) {
+  const disponibilidad =
+    producto.stockActual === 0
+      ? ('AGOTADO' as const)
+      : producto.stockActual <= producto.stockMinimo
+        ? ('ULTIMAS_UNIDADES' as const)
+        : ('DISPONIBLE' as const);
+  return {
+    id: producto.id,
+    nombre: producto.nombre,
+    descripcion: producto.descripcion,
+    categoriaId: producto.categoriaId,
+    categoria: producto.categoria.nombre,
+    precio: producto.precioVenta.toNumber(),
+    imagenUrl: urlImagen(producto.imagenUrl),
+    disponibilidad,
+    promocion,
+  };
+}
+
+export function mapearPromocionPublica(promocion: Promocion, itemNombre: string | null) {
+  return {
+    id: promocion.id,
+    nombre: promocion.nombre,
+    descripcion: promocion.descripcion,
+    tipoDescuento: promocion.tipoDescuento,
+    valor: promocion.tipoDescuento === 'DOS_POR_UNO' ? null : promocion.valor.toNumber(),
+    aplicaA: promocion.aplicaA,
+    itemNombre,
+    fechaFin: promocion.fechaFin ? fechaADia(promocion.fechaFin) : null,
+  };
+}
+
+export function mapearCampanaPublica(campana: CampanaFidelizacion) {
+  return {
+    id: campana.id,
+    titulo: campana.titulo,
+    descripcion: campana.descripcion,
+    recompensa: campana.recompensaDescripcion,
+    tipoMeta: campana.tipoMeta,
+    valorMeta: campana.valorMeta.toNumber(),
+    periodicidad: campana.periodicidad,
+    alcance: campana.alcance,
+    fechaInicio: campana.fechaInicio ? fechaADia(campana.fechaInicio) : null,
+    fechaFin: campana.fechaFin ? fechaADia(campana.fechaFin) : null,
+  };
+}
+
+export function mapearProgresoPublico(
+  campana: CampanaFidelizacion,
+  progreso: ProgresoCalculado,
+  ventana: { desde: Date; hasta: Date },
+) {
+  return {
+    id: campana.id,
+    titulo: campana.titulo,
+    recompensa: campana.recompensaDescripcion,
+    tipoMeta: campana.tipoMeta,
+    periodicidad: campana.periodicidad,
+    acumulado: progreso.acumulado,
+    meta: progreso.meta,
+    faltante: progreso.faltante,
+    porcentaje: progreso.porcentaje,
+    estado: progreso.estado,
+    periodoDesde: diaDeNegocio(ventana.desde),
+    // El histórico no vence: no tiene fecha de cierre.
+    periodoHasta: campana.periodicidad === 'HISTORICO' ? null : diaDeNegocio(ventana.hasta),
   };
 }

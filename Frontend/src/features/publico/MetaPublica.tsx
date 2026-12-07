@@ -1,0 +1,81 @@
+import { useEffect } from 'react';
+import type { Negocio } from '../../types/negocio.types';
+import type { ItemPublico } from '../../types/publico.types';
+
+const NOMBRE_POR_DEFECTO = 'Perruquería Amor y Vida';
+const DESCRIPCION_POR_DEFECTO =
+  'Perruquería y estética canina y felina: baño, peluquería, corte de uñas, limpieza de oídos y productos para tu mascota.';
+
+interface MetaPublicaProps {
+  negocio: Negocio | undefined;
+  servicios: ItemPublico[];
+}
+
+// Metadatos y datos estructurados de la vista pública. React 19 eleva <title>, <meta> y <link> al <head>.
+export function MetaPublica({ negocio, servicios }: MetaPublicaProps) {
+  // Las etiquetas base de index.html (para lectores sin JavaScript) se reemplazan por las dinámicas.
+  useEffect(() => {
+    document.head.querySelectorAll('[data-base]').forEach((etiqueta) => etiqueta.remove());
+  }, []);
+
+  const nombre = negocio?.nombreComercial ?? NOMBRE_POR_DEFECTO;
+  const ciudad = negocio?.ciudad;
+  const titulo = `${nombre} · Peluquería canina y felina${ciudad ? ` en ${ciudad}` : ''}`;
+  const descripcion = negocio?.descripcionSeo ?? DESCRIPCION_POR_DEFECTO;
+  const url = `${window.location.origin}/`;
+  const imagen = `${window.location.origin}/Logo.jpeg`;
+
+  const datosEstructurados = {
+    '@context': 'https://schema.org',
+    '@type': 'PetStore',
+    name: nombre,
+    description: descripcion,
+    url,
+    image: imagen,
+    ...(negocio?.telefono || negocio?.whatsapp ? { telephone: negocio.telefono ?? `+${negocio.whatsapp}` } : {}),
+    ...(negocio?.direccion || ciudad
+      ? {
+          address: {
+            '@type': 'PostalAddress',
+            streetAddress: [negocio?.direccion, negocio?.barrio].filter(Boolean).join(', ') || undefined,
+            addressLocality: ciudad ?? undefined,
+            addressCountry: 'CO',
+          },
+        }
+      : {}),
+    ...(negocio?.urlGoogleMaps ? { hasMap: negocio.urlGoogleMaps } : {}),
+    ...(servicios.length > 0
+      ? {
+          hasOfferCatalog: {
+            '@type': 'OfferCatalog',
+            name: 'Servicios',
+            itemListElement: servicios.map((servicio) => ({
+              '@type': 'Offer',
+              price: servicio.precio,
+              priceCurrency: 'COP',
+              itemOffered: { '@type': 'Service', name: servicio.nombre },
+            })),
+          },
+        }
+      : {}),
+  };
+
+  return (
+    <>
+      <title>{titulo}</title>
+      <meta name="description" content={descripcion} />
+      <link rel="canonical" href={url} />
+      <meta property="og:type" content="website" />
+      <meta property="og:locale" content="es_CO" />
+      <meta property="og:title" content={titulo} />
+      <meta property="og:description" content={descripcion} />
+      <meta property="og:url" content={url} />
+      <meta property="og:image" content={imagen} />
+      <script
+        type="application/ld+json"
+        // Se escapa "<" para que ningún texto del panel pueda cerrar la etiqueta.
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(datosEstructurados).replace(/</g, '\\u003c') }}
+      />
+    </>
+  );
+}

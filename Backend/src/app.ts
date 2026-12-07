@@ -4,6 +4,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { opcionesCors } from './config/cors.js';
 import { CARPETA_PUBLICA } from './config/multer.js';
+import { sitemap } from './controllers/publico.controller.js';
 import { errorMiddleware, notFoundHandler } from './middlewares/error.middleware.js';
 import { apiRouter } from './routes/index.js';
 
@@ -29,6 +30,9 @@ app.use(
     },
   }),
 );
+
+// En la raíz (no bajo /api): es donde lo buscan los buscadores.
+app.get('/sitemap.xml', sitemap);
 
 app.use('/api', apiRouter);
 
