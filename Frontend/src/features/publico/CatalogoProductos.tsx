@@ -1,18 +1,15 @@
 import { MessageCircle, Search, ShoppingBag, X } from 'lucide-react';
 import { useId, useState } from 'react';
+import { useAlturaSuave } from '../../hooks/useAlturaSuave';
 import { useAnimacionEntrada } from '../../hooks/useAnimacionEntrada';
-import type { CatalogoPublico, Disponibilidad } from '../../types/publico.types';
+import { useDebounce } from '../../hooks/useDebounce';
+import type { CatalogoPublico, ProductoPublico } from '../../types/publico.types';
 import { cn } from '../../utils/cn';
 import { enlaceWhatsapp } from '../../utils/whatsapp';
 import { Seccion } from './Seccion';
 import { TarjetaItem } from './TarjetaItem';
-import { ETIQUETAS_DISPONIBILIDAD, mensajeProducto } from './textosPublicos';
-
-const ESTILOS_DISPONIBILIDAD: Readonly<Record<Disponibilidad, { insignia: string; punto: string }>> = {
-  DISPONIBLE: { insignia: 'text-exito', punto: 'bg-exito' },
-  ULTIMAS_UNIDADES: { insignia: 'text-marca-700', punto: 'bg-acento-500' },
-  AGOTADO: { insignia: 'text-texto-suave', punto: 'bg-texto-suave/50' },
-};
+import { mensajeProducto } from './textosPublicos';
+import { InsigniaDisponibilidad, VistaRapidaProducto } from './VistaRapidaProducto';
 
 // Búsqueda sin distinguir mayúsculas ni tildes.
 const sinTildes = (texto: string) =>
@@ -32,10 +29,15 @@ export function CatalogoProductos({ catalogo, whatsapp }: CatalogoProductosProps
   const revelar = useAnimacionEntrada<HTMLDivElement>();
   const [busqueda, setBusqueda] = useState('');
   const [categoria, setCategoria] = useState<number | null>(null);
+  const [seleccionado, setSeleccionado] = useState<ProductoPublico | null>(null);
+  const [haFiltrado, setHaFiltrado] = useState(false);
+  const alturaSuave = useAlturaSuave<HTMLDivElement>();
+  // Se espera a que la persona deje de escribir para no reiniciar la animación con cada letra.
+  const busquedaEstable = useDebounce(busqueda, 180);
   const { productos, categorias } = catalogo;
   if (productos.length === 0) return null;
 
-  const texto = sinTildes(busqueda.trim());
+  const texto = sinTildes(busquedaEstable.trim());
   const filtrados = productos.filter(
     (producto) =>
       (categoria === null || producto.categoriaId === categoria) &&
@@ -43,6 +45,8 @@ export function CatalogoProductos({ catalogo, whatsapp }: CatalogoProductosProps
   );
   // La clave cambia con el filtro para que las tarjetas vuelvan a aparecer con su transición.
   const claveFiltro = `${categoria ?? 'todas'}-${texto}`;
+  // La primera entrada depende del scroll; después de filtrar, las tarjetas entran de inmediato.
+  if (!haFiltrado && claveFiltro !== 'todas-') setHaFiltrado(true);
 
   return (
     <Seccion
@@ -106,66 +110,65 @@ export function CatalogoProductos({ catalogo, whatsapp }: CatalogoProductosProps
       <p aria-live="polite" className="sr-only">
         {filtrados.length === 1 ? '1 producto encontrado' : `${filtrados.length} productos encontrados`}
       </p>
-      {filtrados.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-tarjeta border border-dashed border-borde bg-crema px-6 py-12 text-center motion-safe:animate-aparecer">
-          <ShoppingBag aria-hidden className="size-8 text-marca-700" />
-          <p className="text-base text-texto">No encontramos productos con esa búsqueda.</p>
-          <button
-            type="button"
-            onClick={() => {
-              setBusqueda('');
-              setCategoria(null);
-            }}
-            className="text-sm font-semibold text-marca-700 hover:underline"
-          >
-            Ver todos los productos
-          </button>
-        </div>
-      ) : (
-        <div key={claveFiltro} ref={revelar} data-revelar-grupo className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {filtrados.map((producto) => {
-            const estilo = ESTILOS_DISPONIBILIDAD[producto.disponibilidad];
-            const agotado = producto.disponibilidad === 'AGOTADO';
-            return (
-              <div key={producto.id} className="min-w-0">
-                <TarjetaItem
-                  item={producto}
-                  alt={`${producto.nombre}, producto de ${producto.categoria}`}
-                  iconoRespaldo={ShoppingBag}
-                  atenuada={agotado}
-                  insignias={
-                    <span
-                      className={cn(
-                        'inline-flex items-center gap-1.5 rounded-full bg-superficie px-3 py-1 text-xs font-semibold shadow-suave',
-                        estilo.insignia,
-                      )}
+      <div>
+        <div ref={alturaSuave} className="flow-root">
+          {filtrados.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 rounded-tarjeta border border-dashed border-borde bg-crema px-6 py-12 text-center motion-safe:animate-aparecer">
+              <ShoppingBag aria-hidden className="size-8 text-marca-700" />
+              <p className="text-base text-texto">No encontramos productos con esa búsqueda.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setBusqueda('');
+                  setCategoria(null);
+                }}
+                className="text-sm font-semibold text-marca-700 hover:underline"
+              >
+                Ver todos los productos
+              </button>
+            </div>
+          ) : (
+            <div
+              key={claveFiltro}
+              {...(haFiltrado ? { 'data-filtrado': '', 'data-revelado': '' } : { ref: revelar, 'data-revelar-grupo': '' })}
+              className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4"
+            >
+              {filtrados.map((producto) => {
+                const agotado = producto.disponibilidad === 'AGOTADO';
+                return (
+                  <div key={producto.id} className="min-w-0">
+                    <TarjetaItem
+                      item={producto}
+                      alt={`${producto.nombre}, producto de ${producto.categoria}`}
+                      iconoRespaldo={ShoppingBag}
+                      atenuada={agotado}
+                      insignias={<InsigniaDisponibilidad disponibilidad={producto.disponibilidad} />}
+                      onAbrir={() => setSeleccionado(producto)}
+                      accion={
+                        whatsapp ? (
+                          <a
+                            href={enlaceWhatsapp(whatsapp, mensajeProducto(producto.nombre, producto.disponibilidad))}
+                            target="_blank"
+                            rel="noreferrer"
+                            aria-label={`${agotado ? 'Preguntar cuándo llega' : 'Apartar por WhatsApp'}: ${producto.nombre}`}
+                            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-marca-100 px-3 text-sm font-semibold text-marca-700 transition-colors hover:border-marca-700 hover:bg-marca-50"
+                          >
+                            <MessageCircle aria-hidden className="size-4" />
+                            {agotado ? 'Preguntar' : 'Apartar'}
+                          </a>
+                        ) : undefined
+                      }
                     >
-                      <span aria-hidden className={cn('size-1.5 rounded-full', estilo.punto)} />
-                      {ETIQUETAS_DISPONIBILIDAD[producto.disponibilidad]}
-                    </span>
-                  }
-                  accion={
-                    whatsapp ? (
-                      <a
-                        href={enlaceWhatsapp(whatsapp, mensajeProducto(producto.nombre, producto.disponibilidad))}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={`${agotado ? 'Preguntar cuándo llega' : 'Apartar por WhatsApp'}: ${producto.nombre}`}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-marca-100 px-3 text-sm font-semibold text-marca-700 transition-colors hover:border-marca-700 hover:bg-marca-50"
-                      >
-                        <MessageCircle aria-hidden className="size-4" />
-                        {agotado ? 'Preguntar' : 'Apartar'}
-                      </a>
-                    ) : undefined
-                  }
-                >
-                  <p className="text-xs font-medium text-texto-suave">{producto.categoria}</p>
-                </TarjetaItem>
-              </div>
-            );
-          })}
+                      <p className="text-xs font-medium text-texto-suave">{producto.categoria}</p>
+                    </TarjetaItem>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
-      )}
+      </div>
+      <VistaRapidaProducto producto={seleccionado} whatsapp={whatsapp} onCerrar={() => setSeleccionado(null)} />
     </Seccion>
   );
 }
