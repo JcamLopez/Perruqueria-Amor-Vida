@@ -17,6 +17,8 @@
   --color-acento-500: #e9468a;
 
   --color-fondo: #faf8fc;
+  /* Blanco roto cálido de las secciones alternas de la página pública. */
+  --color-crema: #fdf9f4;
   --color-superficie: #ffffff;
   --color-borde: #eae4f2;
   --color-texto: #1e1826;
@@ -53,6 +55,7 @@
   --animate-entrada-modal: entrada-modal 160ms ease-out;
   --animate-entrada-drawer: entrada-drawer 200ms ease-out;
   --animate-entrada-toast: entrada-toast 200ms ease-out;
+  --animate-aparecer: aparecer 280ms ease-out both;
 
   @keyframes latido {
     0%, 100% { transform: scale(1); opacity: 1; }
@@ -65,6 +68,10 @@
   @keyframes entrada-drawer {
     from { transform: translateX(-100%); }
     to { transform: none; }
+  }
+  @keyframes aparecer {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
   }
   @keyframes entrada-toast {
     from { opacity: 0; transform: translateY(8px); }
