@@ -1,5 +1,12 @@
 import { Router } from 'express';
-import { CAMPO_ARCHIVO_CONSENTIMIENTO, recibirArchivo, subidaConsentimiento } from '../config/multer.js';
+import {
+  CAMPO_ARCHIVO_CONSENTIMIENTO,
+  CAMPO_FOTO,
+  recibirArchivo,
+  subidaConsentimiento,
+  subidaFotoPrivada,
+} from '../config/multer.js';
+import { eliminarFotoMascota, subirFotoMascota, verFotoMascota } from '../controllers/fotos.controller.js';
 import {
   actualizar,
   cambiarEstado,
@@ -59,6 +66,16 @@ mascotasRouter.post(
   ...recibirArchivo(subidaConsentimiento, CAMPO_ARCHIVO_CONSENTIMIENTO),
   subirConsentimiento,
 );
+
+// Foto de perfil (archivo privado, nunca servido de forma estática).
+mascotasRouter.get('/:id/foto', validarEntrada({ params: idParamSchema }), verFotoMascota);
+mascotasRouter.put(
+  '/:id/foto',
+  validarEntrada({ params: idParamSchema }),
+  ...recibirArchivo(subidaFotoPrivada, CAMPO_FOTO),
+  subirFotoMascota,
+);
+mascotasRouter.delete('/:id/foto', validarEntrada({ params: idParamSchema }), eliminarFotoMascota);
 
 // Historial de atenciones (RF-10).
 mascotasRouter.get(

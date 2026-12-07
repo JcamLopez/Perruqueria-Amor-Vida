@@ -105,6 +105,8 @@ export interface MascotaPlana {
   descripcion: string | null;
   consentimientoRuta: string | null;
   consentimientoFecha: Date | null;
+  fotoRuta: string | null;
+  fotoActualizadaEn: Date | null;
   activo: boolean;
   creadoEn: Date;
   actualizadoEn: Date;
@@ -142,6 +144,19 @@ export function mapearEstadoConsentimiento(mascota: Pick<MascotaPlana, 'consenti
   };
 }
 
+// Ruta autenticada de una foto privada. "v" cambia con cada carga para no mostrar una foto vieja en caché.
+function urlFotoPrivada(base: string, ruta: string | null, actualizadaEn: Date | null): string | null {
+  return ruta === null ? null : `${base}?v=${actualizadaEn?.getTime() ?? 0}`;
+}
+
+export function urlFotoMascota(mascota: Pick<MascotaPlana, 'id' | 'fotoRuta' | 'fotoActualizadaEn'>) {
+  return urlFotoPrivada(`/api/mascotas/${mascota.id}/foto`, mascota.fotoRuta, mascota.fotoActualizadaEn);
+}
+
+export function urlFotoVisita(orden: Pick<OrdenServicio, 'id' | 'fotoRuta' | 'fotoActualizadaEn'>) {
+  return urlFotoPrivada(`/api/ordenes/${orden.id}/foto`, orden.fotoRuta, orden.fotoActualizadaEn);
+}
+
 // Ficha de mascota sin datos del propietario (para el detalle del propietario).
 export function mapearMascotaResumen(mascota: MascotaPlana) {
   return {
@@ -158,6 +173,7 @@ export function mapearMascotaResumen(mascota: MascotaPlana) {
     descripcion: mascota.descripcion,
     activo: mascota.activo,
     consentimiento: mapearEstadoConsentimiento(mascota),
+    fotoUrl: urlFotoMascota(mascota),
     creadoEn: mascota.creadoEn,
     actualizadoEn: mascota.actualizadoEn,
   };
@@ -324,6 +340,7 @@ export function mapearMascotaOrden(mascota: MascotaPlana & { propietario: Propie
     descripcion: mascota.descripcion,
     activo: mascota.activo,
     tieneConsentimiento: mascota.consentimientoRuta !== null,
+    fotoUrl: urlFotoMascota(mascota),
     propietario: {
       id: mascota.propietario.id,
       nombreCompleto: mascota.propietario.nombreCompleto,
@@ -348,6 +365,10 @@ export function mapearOrden(
     editable: esEditable(orden.estado) && orden.ventaId === null,
     transiciones: transicionesDesde(orden.estado),
     observaciones: orden.observaciones,
+    // Foto opcional de la visita (privada).
+    fotoUrl: urlFotoVisita(orden),
+    // Se puede cargar foto en cualquier estado salvo cancelada.
+    admiteFoto: orden.estado !== 'CANCELADO',
     registradaPor: orden.usuario,
     cobrada: orden.ventaId !== null,
     // Recibo en el que se cobró.

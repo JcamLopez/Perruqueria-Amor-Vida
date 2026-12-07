@@ -17,7 +17,7 @@
 * **ORM y Base de Datos:** `"prisma": "^6.19.3"` + `@prisma/client` (`^6.19.3`) conectado a **MySQL 8+**.
 * **Validación:** `zod` (esquemas en `Backend/src/schemas`).
 * **Seguridad y Autenticación:** `bcrypt`, `jsonwebtoken` (JWT), `helmet`, `cors`, `express-rate-limit`.
-* **Carga de archivos:** `multer` (consentimientos informados en carpeta privada e imágenes de catálogo en carpeta pública).
+* **Carga de archivos:** `multer` (consentimientos informados y fotos de mascotas y visitas en carpeta privada; imágenes de catálogo en carpeta pública).
 * **Ejecución en desarrollo:** `tsx` (soporte nativo para TypeScript + ESM).
 * **Pruebas:** `vitest` + `supertest`.
 
@@ -47,7 +47,10 @@ perruqueria-amor-y-vida/
 │   │   └── seed.ts                     # Semillas: permisos, roles base, admin, servicios, categorías y config negocio
 │   ├── uploads/
 │   │   ├── publico/catalogo/           # Imágenes visibles en la vitrina pública
-│   │   └── privado/consentimientos/    # PDFs/fotos privados (NUNCA servidos estáticamente)
+│   │   └── privado/                    # NUNCA servido estáticamente
+│   │       ├── consentimientos/        # PDFs/fotos de consentimientos informados
+│   │       ├── fotos-mascotas/         # Foto de perfil de cada mascota
+│   │       └── fotos-visitas/          # Foto opcional de cada orden de servicio
 │   ├── tests/                          # Pruebas automatizadas con Vitest + Supertest
 │   ├── src/
 │   │   ├── config/                     # env.ts (Zod), prisma.ts, multer.ts, cors.ts
@@ -128,13 +131,16 @@ perruqueria-amor-y-vida/
   * `/api/configuracion-negocio` — Edición de datos públicos del negocio (dirección, ciudad, horarios, WhatsApp, Google Maps y descripción SEO).
   * `/api/propietarios` — CRUD de clientes por documento e historial de compras/servicios.
   * `/api/mascotas` — CRUD de mascotas + `POST /api/mascotas/:id/consentimiento` y `GET /api/mascotas/:id/consentimiento` (descarga autenticada).
+  * Foto de perfil de la mascota (`mascotas.gestionar`): `GET | PUT | DELETE /api/mascotas/:id/foto` (multipart, campo `foto`). Campos `mascotas.foto_ruta` y `foto_actualizada_en`; la ficha y el listado devuelven `fotoUrl` (ruta autenticada con `?v=` de versión) o `null`. No se puede subir a una mascota desactivada (sí ver o eliminar).
+  * Foto de la visita: `PUT | DELETE /api/ordenes/:id/foto` (`ordenes.gestionar`) y `GET /api/ordenes/:id/foto` (`ordenes.gestionar` **o** `mascotas.gestionar`, para el historial de la ficha). Campos `ordenes_servicio.foto_ruta` y `foto_actualizada_en`; la orden devuelve `fotoUrl` y `admiteFoto` (falso si está cancelada). Una foto por visita.
+  * `GET /api/mascotas/:id/historial` — visitas de la más reciente a la más antigua con fecha, estado, servicios y paquetes (con lo que incluyen), observaciones, totales y `fotoUrl`.
   * `/api/servicios`, `/api/paquetes`, `/api/promociones` — CRUD independiente.
   * `/api/ordenes` — CRUD de órdenes de servicio, cambio de estado y enlace a caja.
   * `/api/categorias-productos`, `/api/productos` — CRUD independiente y consulta de precios/stock.
   * `/api/ventas` — Registro atómico (`prisma.$transaction`) de cobros unificados, descuento de stock y detección automática de metas de fidelización alcanzadas. * `/api/fidelizacion` — `GET|POST /campanas`, `GET|PUT /campanas/:id`, `PATCH /campanas/:id/estado` (pausar/activar; sin DELETE), `GET /propietarios` (búsqueda de clientes), `GET /progreso/:propietarioId?pendientes=true` (avance por campaña; con `pendientes` solo metas por entregar, usado por Caja y Recibo), `GET|POST /redenciones` (entrega de premios; unicidad campaña+propietario+periodo). Permisos: `fidelizacion.gestionar` (campañas) y `fidelizacion.redimir` (entregar premios). El estado ACTIVA/PAUSADA/PROGRAMADA/FINALIZADA se deriva de `activo` y fechas; periodos en America/Bogota (`Backend/src/utils/fidelizacion.ts`). * `/api/dashboard` (permiso `dashboard.ver`, solo Administrador) — `GET /resumen?periodo=dia|semana|mes|anio|rango&desde=&hasta=` (KPIs, servicios vs. productos, métodos de pago, serie temporal por hora/día/mes según el periodo, top 5 de servicios y productos; horas y límites en America/Bogota; rango personalizado de hasta 5 años) y `GET /alertas-inventario` (sin stock, stock bajo, por vencer y vencidos; estado actual). En el Frontend, `/panel` redirige a `/panel/dashboard` si el usuario tiene `dashboard.ver` y a `/panel/inicio` si no.  ---  ## 5. Reglas Técnicas y de Seguridad 1. **ESM estricto:** Todos los `package.json` llevan `"type": "module"`. En `Backend` y `Frontend` se usan únicamente `import`/`export` (nunca `require` ni `module.exports`). 2. **Manejo centralizado de errores:** Todos los errores de negocio en `Backend/src/services` lanzan clases de `Backend/src/errors/` que son capturadas por `error.middleware.ts` para responder con JSON uniforme. 3. **Transacciones atómicas en ventas:** Toda venta que incluya productos se ejecuta dentro de `prisma.$transaction()` verificando `stock_actual >= cantidad` antes de descontar.
 4. **Permisos en tiempo real:** `rbac.middleware.ts` consulta los permisos vigentes del `rol_id` del usuario autenticado (y valida `usuario.activo === true`), garantizando bloqueo inmediato si se revoca un permiso o se desactiva una cuenta.
 5. **Protección del rol Administrador:** Los endpoints de `roles` y `usuarios` impiden eliminar/desactivar un rol con `es_sistema = true` o dejar el sistema sin al menos un usuario administrador activo.
-6. **Archivos privados seguros:** `express.static` solo expone `Backend/uploads/publico`. Los consentimientos informados viven en `Backend/uploads/privado` y solo se entregan tras validar JWT y permiso de lectura de mascotas, validando tipo MIME (`PDF`, `JPG`, `PNG`) y tamaño máximo (5 MB) en `multer`.
+6. **Archivos privados seguros:** `express.static` solo expone `Backend/uploads/publico`. Los consentimientos informados viven en `Backend/uploads/privado` y solo se entregan tras validar JWT y permiso de lectura de mascotas, validando tipo MIME (`PDF`, `JPG`, `PNG`) y tamaño máximo (5 MB) en `multer`. Las fotos de mascotas y visitas siguen el mismo mecanismo: solo `JPG`, `JPEG`, `PNG` o `WEBP` hasta 5 MB, firma binaria verificada, nombre generado en el servidor, borrado del archivo anterior al reemplazar o eliminar, y entrega con `Cache-Control: private, no-store` y `X-Content-Type-Options: nosniff`. El Frontend las pide como blob con la sesión (nunca una URL pública) y las reduce en el navegador a máx. 1600 px antes de subirlas. Nunca aparecen en `/api/publico`.
 
 ---
 

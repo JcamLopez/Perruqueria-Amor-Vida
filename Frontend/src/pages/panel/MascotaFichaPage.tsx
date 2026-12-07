@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { EnlaceVolver } from '../../components/EnlaceVolver';
 import { EstadoConsulta } from '../../components/EstadoConsulta';
+import { GestorFoto } from '../../components/GestorFoto';
 import { MetaPrivada } from '../../components/MetaPrivada';
 import { RecursoNoEncontrado } from '../../components/RecursoNoEncontrado';
 import { BadgeEstado } from '../../components/ui/Badge';
@@ -11,12 +12,13 @@ import { Card } from '../../components/ui/Card';
 import { ETIQUETAS_ESPECIE, ETIQUETAS_TEMPERAMENTO } from '../../config/mascotas';
 import { PERMISOS } from '../../config/permisos';
 import { AlertaBravo } from '../../features/mascotas/AlertaBravo';
-import { BadgeBravo, IconoEspecie } from '../../features/mascotas/BadgesMascota';
+import { BadgeBravo } from '../../features/mascotas/BadgesMascota';
 import { CambiarEstadoMascotaDialog } from '../../features/mascotas/CambiarEstadoMascotaDialog';
+import { FotoMascota } from '../../features/mascotas/FotoMascota';
+import { LineaTiempoVisitas } from '../../features/mascotas/LineaTiempoVisitas';
 import { MascotaFormModal } from '../../features/mascotas/MascotaFormModal';
 import { SeccionConsentimiento } from '../../features/mascotas/SeccionConsentimiento';
 import { textoEdad } from '../../features/mascotas/textoEdad';
-import { HistorialOrdenes } from '../../features/ordenes/HistorialOrdenes';
 import { useMascota } from '../../hooks/useMascotas';
 import { usePermiso } from '../../hooks/usePermiso';
 import { extraerCodigoError, extraerMensajeError } from '../../services/api';
@@ -42,19 +44,19 @@ function ContenidoFicha({ mascota }: { mascota: Mascota }) {
   return (
     <>
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="flex size-11 items-center justify-center rounded-control bg-marca-50 text-marca-700">
-              <IconoEspecie especie={mascota.especie} className="size-6" />
-            </span>
-            <h1 className="text-xl font-bold text-texto sm:text-2xl">{mascota.nombre}</h1>
-            {mascota.esBravo && <BadgeBravo className="px-3 py-1 text-sm" />}
-            <BadgeEstado activo={mascota.activo} />
+        <div className="flex items-center gap-4">
+          <FotoMascota mascota={mascota} className="size-16 border-2 border-superficie shadow sm:size-20" />
+          <div className="flex min-w-0 flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-xl font-bold text-texto sm:text-2xl">{mascota.nombre}</h1>
+              {mascota.esBravo && <BadgeBravo className="px-3 py-1 text-sm" />}
+              <BadgeEstado activo={mascota.activo} />
+            </div>
+            <p className="text-texto-suave">
+              {ETIQUETAS_ESPECIE[mascota.especie]}
+              {mascota.raza ? `, ${mascota.raza}` : ''}
+            </p>
           </div>
-          <p className="text-texto-suave">
-            {ETIQUETAS_ESPECIE[mascota.especie]}
-            {mascota.raza ? `, ${mascota.raza}` : ''}
-          </p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
           <Button variante="secundario" icono={<Pencil aria-hidden className="size-4" />} onClick={() => setEditando(true)}>
@@ -128,10 +130,25 @@ function ContenidoFicha({ mascota }: { mascota: Mascota }) {
           )}
         </div>
 
-        <SeccionConsentimiento mascota={mascota} />
+        <div className="flex flex-col gap-6">
+          <Card className="p-5">
+            <h2 className="mb-4 text-base font-bold text-texto">Foto de perfil</h2>
+            <GestorFoto
+              destino={{ tipo: 'mascota', id: mascota.id }}
+              fotoUrl={mascota.fotoUrl}
+              alt={`Foto de ${mascota.nombre}`}
+              tituloVisor={mascota.nombre}
+              claseVista="size-32 rounded-full"
+              sinFoto={<FotoMascota mascota={mascota} className="size-32" />}
+              bloqueoCarga={mascota.activo ? null : 'Activa la mascota para cargar una foto nueva.'}
+              textoEliminar={`Se eliminará la foto de perfil de ${mascota.nombre}. Podrás subir otra cuando quieras.`}
+            />
+          </Card>
+          <SeccionConsentimiento mascota={mascota} />
+        </div>
       </div>
 
-      <HistorialOrdenes origen="mascotas" id={mascota.id} />
+      <LineaTiempoVisitas mascotaId={mascota.id} nombreMascota={mascota.nombre} />
 
       <MascotaFormModal abierto={editando} mascota={mascota} onCerrar={() => setEditando(false)} />
       <CambiarEstadoMascotaDialog mascota={cambiandoEstado ? mascota : null} onCerrar={() => setCambiandoEstado(false)} />

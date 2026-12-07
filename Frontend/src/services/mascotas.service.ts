@@ -64,7 +64,7 @@ export interface ArchivoDescargado {
 
 // Con responseType 'blob' los errores también llegan como blob: se convierten a JSON
 // para que extraerMensajeError muestre el mensaje del Backend.
-async function normalizarErrorBlob(error: unknown): Promise<never> {
+export async function normalizarErrorBlob(error: unknown): Promise<never> {
   if (error instanceof AxiosError && error.response?.data instanceof Blob) {
     const texto = await error.response.data.text();
     try {

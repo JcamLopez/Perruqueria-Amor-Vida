@@ -6,6 +6,7 @@ import { Table, type ColumnaTabla } from '../../components/ui/Table';
 import { ETIQUETAS_TEMPERAMENTO } from '../../config/mascotas';
 import type { Mascota } from '../../types/mascotas.types';
 import { BadgeBravo, BadgeConsentimiento, IconoEspecie } from './BadgesMascota';
+import { FotoMascota } from './FotoMascota';
 import { textoEdad } from './textoEdad';
 
 interface MascotasTablaProps {
@@ -17,16 +18,19 @@ interface MascotasTablaProps {
 // Nombre con su alerta y, debajo, temperamento y edad (se usa en la tabla y como título de la tarjeta móvil).
 function NombreMascota({ mascota }: { mascota: Mascota }) {
   return (
-    <span className="flex min-w-0 flex-col gap-1">
-      <span className="flex flex-wrap items-center gap-2">
-        <IconoEspecie especie={mascota.especie} className="text-texto-suave" />
-        <Link to={`/panel/mascotas/${mascota.id}`} className="font-semibold text-texto hover:text-marca-700">
-          {mascota.nombre}
-        </Link>
-        {mascota.esBravo && <BadgeBravo />}
-      </span>
-      <span className="text-xs font-normal text-texto-suave">
-        {ETIQUETAS_TEMPERAMENTO[mascota.temperamento]}, {textoEdad(mascota).toLowerCase()}
+    <span className="flex min-w-0 items-center gap-3">
+      <FotoMascota mascota={mascota} />
+      <span className="flex min-w-0 flex-col gap-1">
+        <span className="flex flex-wrap items-center gap-2">
+          <IconoEspecie especie={mascota.especie} className="text-texto-suave" />
+          <Link to={`/panel/mascotas/${mascota.id}`} className="font-semibold text-texto hover:text-marca-700">
+            {mascota.nombre}
+          </Link>
+          {mascota.esBravo && <BadgeBravo />}
+        </span>
+        <span className="text-xs font-normal text-texto-suave">
+          {ETIQUETAS_TEMPERAMENTO[mascota.temperamento]}, {textoEdad(mascota).toLowerCase()}
+        </span>
       </span>
     </span>
   );
