@@ -1,0 +1,44 @@
+import { z } from 'zod';
+import { normalizarWhatsapp } from '../utils/negocio.js';
+import { errorObjetoEstricto } from './comunes.schema.js';
+
+// Texto opcional: vacío o ausente se guarda como null.
+function textoOpcional(etiqueta: string, maximo: number) {
+  return z
+    .string({ error: `${etiqueta} debe ser un texto` })
+    .trim()
+    .max(maximo, { error: `${etiqueta} no puede superar ${maximo} caracteres` })
+    .nullish()
+    .transform((valor) => valor || null);
+}
+
+export const actualizarNegocioSchema = z.strictObject(
+  {
+    nombreComercial: z
+      .string({ error: 'El nombre comercial es obligatorio' })
+      .trim()
+      .min(3, { error: 'El nombre comercial debe tener al menos 3 caracteres' })
+      .max(120, { error: 'El nombre comercial no puede superar 120 caracteres' }),
+    descripcionSeo: textoOpcional('La descripción', 500),
+    direccion: textoOpcional('La dirección', 200),
+    ciudad: textoOpcional('La ciudad', 100),
+    barrio: textoOpcional('El barrio', 100),
+    telefono: textoOpcional('El teléfono', 30).refine((valor) => valor === null || /^\+?[\d\s()-]{7,}$/.test(valor), {
+      error: 'El teléfono solo admite números, espacios, paréntesis y guiones (mínimo 7)',
+    }),
+    whatsapp: textoOpcional('El WhatsApp', 30)
+      .refine((valor) => valor === null || normalizarWhatsapp(valor) !== null, {
+        error: 'Escribe un celular de 10 dígitos o un número con indicativo de país',
+      })
+      .transform((valor) => (valor === null ? null : normalizarWhatsapp(valor))),
+    horarios: textoOpcional('Los horarios', 255),
+    // Solo enlaces https: evita "javascript:" y similares en la página pública.
+    urlGoogleMaps: textoOpcional('El enlace de Google Maps', 255).refine(
+      (valor) => valor === null || z.url({ protocol: /^https$/ }).safeParse(valor).success,
+      { error: 'El enlace debe ser una dirección que empiece por https://' },
+    ),
+  },
+  { error: errorObjetoEstricto },
+);
+
+export type ActualizarNegocioInput = z.infer<typeof actualizarNegocioSchema>;

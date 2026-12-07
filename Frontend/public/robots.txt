@@ -2,3 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /panel
 Disallow: /login
+
+# En producción, usar la URL completa del sitio.
+Sitemap: /sitemap.xml

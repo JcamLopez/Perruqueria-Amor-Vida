@@ -10,3 +10,5 @@ export const CLAVE_CATEGORIAS = ['categorias-productos'] as const;
 export const CLAVE_VENTAS = ['ventas'] as const;
 export const CLAVE_FIDELIZACION = ['fidelizacion'] as const;
 export const CLAVE_DASHBOARD = ['dashboard'] as const;
+export const CLAVE_NEGOCIO = ['negocio'] as const;
+export const CLAVE_CATALOGO_PUBLICO = ['catalogo-publico'] as const;

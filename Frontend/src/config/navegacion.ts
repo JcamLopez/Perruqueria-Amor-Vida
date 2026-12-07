@@ -136,10 +136,10 @@ export const NAVEGACION_PANEL: ItemNavegacion[] = [
   {
     etiqueta: 'Datos del negocio',
     descripcion: 'Dirección, horarios y contacto público',
-    ruta: '/panel/configuracion',
+    ruta: '/panel/datos-negocio',
     icono: Settings,
     permisos: [PERMISOS.configuracionGestionar],
-    disponible: false,
+    disponible: true,
   },
 ];
 

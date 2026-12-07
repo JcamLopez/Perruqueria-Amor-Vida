@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
+import { Spinner } from '../components/ui/Spinner';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { extraerMensajeError } from '../services/api';
@@ -44,7 +45,10 @@ export function PanelLayout() {
           cerrandoSesion={cerrandoSesion}
         />
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <Outlet />
+          {/* Las páginas se cargan bajo demanda: el menú permanece visible mientras llegan. */}
+          <Suspense fallback={<Spinner etiqueta="Cargando" />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

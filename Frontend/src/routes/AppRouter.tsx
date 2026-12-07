@@ -1,37 +1,42 @@
-import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
+import { createBrowserRouter, RouterProvider } from 'react-router-dom';
+import { Spinner } from '../components/ui/Spinner';
 import { PERMISOS } from '../config/permisos';
-import { PanelLayout } from '../layouts/PanelLayout';
-import { LoginPage } from '../pages/LoginPage';
+import { InicioPublicoPage } from '../pages/InicioPublicoPage';
 import { NoEncontradoPage } from '../pages/NoEncontradoPage';
-import { CategoriasPage } from '../pages/panel/CategoriasPage';
-import { FidelizacionEntregasPage } from '../pages/panel/FidelizacionEntregasPage';
-import { FidelizacionPage } from '../pages/panel/FidelizacionPage';
-import { FidelizacionProgresoPage } from '../pages/panel/FidelizacionProgresoPage';
-import { DashboardPage } from '../pages/panel/DashboardPage';
-import { InicioPanelPage } from '../pages/panel/InicioPanelPage';
-import { MascotaFichaPage } from '../pages/panel/MascotaFichaPage';
-import { MascotasPage } from '../pages/panel/MascotasPage';
-import { OrdenDetallePage } from '../pages/panel/OrdenDetallePage';
-import { OrdenesPage } from '../pages/panel/OrdenesPage';
-import { OrdenFormPage } from '../pages/panel/OrdenFormPage';
-import { PaquetesPage } from '../pages/panel/PaquetesPage';
-import { ProductosPage } from '../pages/panel/ProductosPage';
-import { PromocionesPage } from '../pages/panel/PromocionesPage';
-import { PropietarioDetallePage } from '../pages/panel/PropietarioDetallePage';
-import { PropietariosPage } from '../pages/panel/PropietariosPage';
-import { RolesPage } from '../pages/panel/RolesPage';
-import { ServiciosPage } from '../pages/panel/ServiciosPage';
-import { UsuariosPage } from '../pages/panel/UsuariosPage';
-import { VentaDetallePage } from '../pages/panel/VentaDetallePage';
-import { VentaNuevaPage } from '../pages/panel/VentaNuevaPage';
-import { VentasPage } from '../pages/panel/VentasPage';
 import { ProtectedRoute } from './ProtectedRoute';
 import { RedirigirInicio } from './RedirigirInicio';
 import { SoloInvitadoRoute } from './SoloInvitadoRoute';
 
+// El panel y el login se cargan solo cuando se visitan: la página pública queda liviana.
+const PanelLayout = lazy(() => import('../layouts/PanelLayout').then((m) => ({ default: m.PanelLayout })));
+const LoginPage = lazy(() => import('../pages/LoginPage').then((m) => ({ default: m.LoginPage })));
+const CategoriasPage = lazy(() => import('../pages/panel/CategoriasPage').then((m) => ({ default: m.CategoriasPage })));
+const FidelizacionEntregasPage = lazy(() => import('../pages/panel/FidelizacionEntregasPage').then((m) => ({ default: m.FidelizacionEntregasPage })));
+const FidelizacionPage = lazy(() => import('../pages/panel/FidelizacionPage').then((m) => ({ default: m.FidelizacionPage })));
+const FidelizacionProgresoPage = lazy(() => import('../pages/panel/FidelizacionProgresoPage').then((m) => ({ default: m.FidelizacionProgresoPage })));
+const DashboardPage = lazy(() => import('../pages/panel/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const InicioPanelPage = lazy(() => import('../pages/panel/InicioPanelPage').then((m) => ({ default: m.InicioPanelPage })));
+const MascotaFichaPage = lazy(() => import('../pages/panel/MascotaFichaPage').then((m) => ({ default: m.MascotaFichaPage })));
+const MascotasPage = lazy(() => import('../pages/panel/MascotasPage').then((m) => ({ default: m.MascotasPage })));
+const OrdenDetallePage = lazy(() => import('../pages/panel/OrdenDetallePage').then((m) => ({ default: m.OrdenDetallePage })));
+const OrdenesPage = lazy(() => import('../pages/panel/OrdenesPage').then((m) => ({ default: m.OrdenesPage })));
+const OrdenFormPage = lazy(() => import('../pages/panel/OrdenFormPage').then((m) => ({ default: m.OrdenFormPage })));
+const PaquetesPage = lazy(() => import('../pages/panel/PaquetesPage').then((m) => ({ default: m.PaquetesPage })));
+const ProductosPage = lazy(() => import('../pages/panel/ProductosPage').then((m) => ({ default: m.ProductosPage })));
+const PromocionesPage = lazy(() => import('../pages/panel/PromocionesPage').then((m) => ({ default: m.PromocionesPage })));
+const PropietarioDetallePage = lazy(() => import('../pages/panel/PropietarioDetallePage').then((m) => ({ default: m.PropietarioDetallePage })));
+const PropietariosPage = lazy(() => import('../pages/panel/PropietariosPage').then((m) => ({ default: m.PropietariosPage })));
+const RolesPage = lazy(() => import('../pages/panel/RolesPage').then((m) => ({ default: m.RolesPage })));
+const ServiciosPage = lazy(() => import('../pages/panel/ServiciosPage').then((m) => ({ default: m.ServiciosPage })));
+const UsuariosPage = lazy(() => import('../pages/panel/UsuariosPage').then((m) => ({ default: m.UsuariosPage })));
+const VentaDetallePage = lazy(() => import('../pages/panel/VentaDetallePage').then((m) => ({ default: m.VentaDetallePage })));
+const VentaNuevaPage = lazy(() => import('../pages/panel/VentaNuevaPage').then((m) => ({ default: m.VentaNuevaPage })));
+const VentasPage = lazy(() => import('../pages/panel/VentasPage').then((m) => ({ default: m.VentasPage })));
+const DatosNegocioPage = lazy(() => import('../pages/panel/DatosNegocioPage').then((m) => ({ default: m.DatosNegocioPage })));
+
 const router = createBrowserRouter([
-  // Temporal hasta la Fase 5 (vitrina pública).
-  { path: '/', element: <Navigate to="/panel" replace /> },
+  { path: '/', element: <InicioPublicoPage /> },
   {
     element: <SoloInvitadoRoute />,
     children: [{ path: '/login', element: <LoginPage /> }],
@@ -46,6 +51,14 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <RedirigirInicio /> },
       { path: 'inicio', element: <InicioPanelPage /> },
+      {
+        path: 'datos-negocio',
+        element: (
+          <ProtectedRoute permiso={PERMISOS.configuracionGestionar}>
+            <DatosNegocioPage />
+          </ProtectedRoute>
+        ),
+      },
       {
         path: 'dashboard',
         element: (
@@ -231,5 +244,15 @@ const router = createBrowserRouter([
 ]);
 
 export function AppRouter() {
-  return <RouterProvider router={router} />;
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-dvh items-center justify-center">
+          <Spinner etiqueta="Cargando" />
+        </div>
+      }
+    >
+      <RouterProvider router={router} />
+    </Suspense>
+  );
 }
