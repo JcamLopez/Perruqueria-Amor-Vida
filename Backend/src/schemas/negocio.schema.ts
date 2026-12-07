@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { esEnlaceDeRed, type RedSocial } from '../utils/enlaces.js';
 import { normalizarWhatsapp } from '../utils/negocio.js';
 import { errorObjetoEstricto } from './comunes.schema.js';
 
@@ -10,6 +11,19 @@ function textoOpcional(etiqueta: string, maximo: number) {
     .max(maximo, { error: `${etiqueta} no puede superar ${maximo} caracteres` })
     .nullish()
     .transform((valor) => valor || null);
+}
+
+const NOMBRES_RED: Readonly<Record<RedSocial, string>> = {
+  instagram: 'Instagram (instagram.com)',
+  facebook: 'Facebook (facebook.com)',
+  tiktok: 'TikTok (tiktok.com)',
+};
+
+// Enlace opcional a una red social: https y del dominio de esa red.
+function enlaceRed(red: RedSocial) {
+  return textoOpcional('El enlace', 255).refine((valor) => valor === null || esEnlaceDeRed(valor, red), {
+    error: `Debe ser un enlace https de ${NOMBRES_RED[red]}`,
+  });
 }
 
 export const actualizarNegocioSchema = z.strictObject(
@@ -37,6 +51,9 @@ export const actualizarNegocioSchema = z.strictObject(
       (valor) => valor === null || z.url({ protocol: /^https$/ }).safeParse(valor).success,
       { error: 'El enlace debe ser una dirección que empiece por https://' },
     ),
+    instagramUrl: enlaceRed('instagram'),
+    facebookUrl: enlaceRed('facebook'),
+    tiktokUrl: enlaceRed('tiktok'),
   },
   { error: errorObjetoEstricto },
 );

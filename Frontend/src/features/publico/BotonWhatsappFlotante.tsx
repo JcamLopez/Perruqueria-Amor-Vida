@@ -33,7 +33,7 @@ export function BotonWhatsappFlotante({ enlace }: { enlace: string }) {
       aria-hidden={oculto}
       tabIndex={oculto ? -1 : undefined}
       className={cn(
-        'fixed right-4 bottom-4 z-30 flex size-14 items-center justify-center rounded-full bg-marca-700 text-white shadow-lg shadow-marca-700/30 ring-4 ring-superficie transition duration-300 hover:bg-marca-800 sm:right-6 sm:bottom-6',
+        'destello fixed right-4 bottom-4 z-30 flex size-14 items-center justify-center rounded-full bg-marca-700 text-white shadow-lg shadow-marca-700/30 ring-4 ring-superficie transition duration-300 hover:bg-marca-800 sm:right-6 sm:bottom-6',
         oculto ? 'pointer-events-none translate-y-4 opacity-0' : 'translate-y-0 opacity-100',
       )}
     >

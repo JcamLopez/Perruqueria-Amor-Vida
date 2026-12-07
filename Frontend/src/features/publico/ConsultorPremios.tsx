@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { CheckCircle2, Crown, Gift, Heart, Loader2, PartyPopper, Search, Sparkles } from 'lucide-react';
 import { useId } from 'react';
 import { useForm } from 'react-hook-form';
+import { useAnimacionEntrada } from '../../hooks/useAnimacionEntrada';
 import { useConsultaFidelizacion } from '../../hooks/usePublico';
 import {
   consultaDocumentoSchema,
@@ -84,6 +85,7 @@ function TarjetaPremio({ progreso, indice }: { progreso: ProgresoPublico; indice
 export function ConsultorPremios() {
   const idCampo = useId();
   const idError = useId();
+  const revelar = useAnimacionEntrada<HTMLDivElement>();
   const consulta = useConsultaFidelizacion();
   const {
     register,
@@ -100,7 +102,11 @@ export function ConsultorPremios() {
     <section id="premios" aria-labelledby="premios-titulo" className="scroll-mt-16 bg-superficie py-14 sm:py-20">
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
         {/* Tarjeta de club: superficie morada sólida con la firma visual del logo. */}
-        <div className="relative overflow-hidden rounded-modal bg-marca-700 px-5 py-8 text-white shadow-xl shadow-marca-700/20 sm:px-10 sm:py-12">
+        <div
+          ref={revelar}
+          data-revelar
+          className="relative overflow-hidden rounded-modal bg-marca-700 px-5 py-8 text-white shadow-xl shadow-marca-700/20 sm:px-10 sm:py-12"
+        >
           <Heart
             aria-hidden
             className="pointer-events-none absolute -top-10 -right-10 size-48 text-white/10 sm:size-64"

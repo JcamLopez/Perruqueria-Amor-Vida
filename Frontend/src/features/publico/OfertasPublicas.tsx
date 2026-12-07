@@ -1,5 +1,6 @@
 import { CalendarDays, Gift, Tag } from 'lucide-react';
 import type { CampanaPublica, PromocionPublica } from '../../types/publico.types';
+import { useAnimacionEntrada } from '../../hooks/useAnimacionEntrada';
 import { formatearFechaCalendario } from '../../utils/fechas';
 import { textoMeta, textoVigenciaCampana } from '../fidelizacion/textosFidelizacion';
 import { Seccion } from './Seccion';
@@ -17,6 +18,7 @@ const CLASES_TARJETA =
   'flex w-[82%] shrink-0 snap-start flex-col gap-3 rounded-tarjeta border p-6 transition duration-300 motion-safe:hover:-translate-y-1 hover:shadow-lg hover:shadow-marca-700/10 sm:w-[60%] md:w-auto';
 
 export function OfertasPublicas({ promociones, campanas }: OfertasPublicasProps) {
+  const revelar = useAnimacionEntrada<HTMLUListElement>();
   if (promociones.length === 0 && campanas.length === 0) return null;
   return (
     <Seccion
@@ -24,13 +26,12 @@ export function OfertasPublicas({ promociones, campanas }: OfertasPublicasProps)
       antetitulo="Vigentes hoy"
       titulo="Promociones y premios"
       descripcion="Aprovecha los descuentos de la temporada y súmate a nuestros programas de premios."
-      fondo="crema"
     >
-      <ul className={CLASES_FRANJA}>
+      <ul ref={revelar} data-revelar-grupo className={CLASES_FRANJA}>
         {promociones.map((promocion) => (
           <li key={`promocion-${promocion.id}`} className={`${CLASES_TARJETA} border-acento-200 bg-superficie`}>
             <div className="flex items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-marca-700 px-3 py-1 text-sm font-bold text-white">
+              <span className="pulso-insignia inline-flex items-center gap-1.5 rounded-full bg-marca-700 px-3 py-1 text-sm font-bold text-white">
                 <Tag aria-hidden className="size-3.5" />
                 {beneficioPromocion(promocion)}
               </span>

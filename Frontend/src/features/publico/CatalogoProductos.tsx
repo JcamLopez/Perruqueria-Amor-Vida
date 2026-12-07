@@ -1,5 +1,6 @@
 import { MessageCircle, Search, ShoppingBag, X } from 'lucide-react';
 import { useId, useState } from 'react';
+import { useAnimacionEntrada } from '../../hooks/useAnimacionEntrada';
 import type { CatalogoPublico, Disponibilidad } from '../../types/publico.types';
 import { cn } from '../../utils/cn';
 import { enlaceWhatsapp } from '../../utils/whatsapp';
@@ -28,6 +29,7 @@ interface CatalogoProductosProps {
 
 export function CatalogoProductos({ catalogo, whatsapp }: CatalogoProductosProps) {
   const idBuscador = useId();
+  const revelar = useAnimacionEntrada<HTMLDivElement>();
   const [busqueda, setBusqueda] = useState('');
   const [categoria, setCategoria] = useState<number | null>(null);
   const { productos, categorias } = catalogo;
@@ -120,16 +122,12 @@ export function CatalogoProductos({ catalogo, whatsapp }: CatalogoProductosProps
           </button>
         </div>
       ) : (
-        <div key={claveFiltro} className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {filtrados.map((producto, indice) => {
+        <div key={claveFiltro} ref={revelar} data-revelar-grupo className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {filtrados.map((producto) => {
             const estilo = ESTILOS_DISPONIBILIDAD[producto.disponibilidad];
             const agotado = producto.disponibilidad === 'AGOTADO';
             return (
-              <div
-                key={producto.id}
-                className="min-w-0 motion-safe:animate-aparecer"
-                style={{ animationDelay: `${Math.min(indice, 8) * 40}ms` }}
-              >
+              <div key={producto.id} className="min-w-0">
                 <TarjetaItem
                   item={producto}
                   alt={`${producto.nombre}, producto de ${producto.categoria}`}

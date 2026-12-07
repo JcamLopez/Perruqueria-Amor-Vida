@@ -9,6 +9,10 @@ export interface Negocio {
   whatsapp: string | null;
   horarios: string | null;
   urlGoogleMaps: string | null;
+  // Redes sociales (https del dominio de cada red).
+  instagramUrl: string | null;
+  facebookUrl: string | null;
+  tiktokUrl: string | null;
 }
 
 export type NegocioPayload = Negocio;

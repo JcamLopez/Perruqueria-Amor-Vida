@@ -54,11 +54,16 @@ function Mosaico({ fotos, nombre }: { fotos: FotoMosaico[]; nombre: string }) {
         <div
           key={foto.src}
           className={cn(
-            'overflow-hidden rounded-tarjeta border-4 border-superficie bg-marca-50 shadow-suave',
+            'group overflow-hidden rounded-tarjeta border-4 border-superficie bg-marca-50 shadow-suave',
             fotos.length === 3 && indice === 0 ? 'row-span-2' : 'aspect-[4/3]',
           )}
         >
-          <img src={foto.src} alt={foto.alt} decoding="async" className="size-full object-cover" />
+          <img
+            src={foto.src}
+            alt={foto.alt}
+            decoding="async"
+            className="size-full object-cover transition duration-500 motion-safe:group-hover:scale-105"
+          />
         </div>
       ))}
     </div>
@@ -94,7 +99,7 @@ export function PortadaPublica({ nombre, ciudad, descripcion, catalogo, whatsapp
                 target="_blank"
                 rel="noreferrer"
                 data-whatsapp-visible
-                className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full whitespace-nowrap bg-marca-700 px-6 text-base font-semibold text-white shadow-lg shadow-marca-700/20 transition hover:bg-marca-800 motion-safe:hover:-translate-y-0.5"
+                className="destello relative inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full whitespace-nowrap bg-marca-700 px-6 text-base font-semibold text-white shadow-lg shadow-marca-700/20 transition hover:bg-marca-800 motion-safe:hover:-translate-y-0.5"
               >
                 <MessageCircle aria-hidden className="size-5" />
                 Agendar por WhatsApp

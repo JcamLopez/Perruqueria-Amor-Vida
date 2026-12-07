@@ -67,7 +67,7 @@ export function TarjetaItem({
         )}
         <div className="absolute top-3 left-3 flex flex-wrap gap-2">
           {item.promocion && (
-            <span className="rounded-full bg-superficie px-3 py-1 text-xs font-bold text-marca-700 shadow-suave">
+            <span className="pulso-insignia inline-block rounded-full bg-superficie px-3 py-1 text-xs font-bold text-marca-700 shadow-suave">
               {item.promocion.nombre}
             </span>
           )}

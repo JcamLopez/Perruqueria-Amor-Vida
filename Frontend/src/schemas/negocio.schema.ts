@@ -1,10 +1,22 @@
 import { z } from 'zod';
 import type { NegocioPayload } from '../types/negocio.types';
+import { esEnlaceDeRed, type RedSocial } from '../utils/enlaces';
 import { normalizarWhatsapp } from '../utils/whatsapp';
 
 // Mismas reglas que Backend/src/schemas/negocio.schema.ts.
 const texto = (etiqueta: string, maximo: number) =>
   z.string().trim().max(maximo, { error: `${etiqueta} no puede superar ${maximo} caracteres` });
+
+const NOMBRES_RED: Readonly<Record<RedSocial, string>> = {
+  instagram: 'Instagram (instagram.com)',
+  facebook: 'Facebook (facebook.com)',
+  tiktok: 'TikTok (tiktok.com)',
+};
+
+const enlaceRed = (red: RedSocial) =>
+  texto('El enlace', 255).refine((v) => v === '' || esEnlaceDeRed(v, red), {
+    error: `Debe ser un enlace https de ${NOMBRES_RED[red]}`,
+  });
 
 export const negocioSchema = z
   .object({
@@ -28,6 +40,9 @@ export const negocioSchema = z
     urlGoogleMaps: texto('El enlace', 255).refine((v) => v === '' || /^https:\/\/\S+\.\S+$/.test(v), {
       error: 'El enlace debe empezar por https://',
     }),
+    instagramUrl: enlaceRed('instagram'),
+    facebookUrl: enlaceRed('facebook'),
+    tiktokUrl: enlaceRed('tiktok'),
   })
   .transform(
     (datos): NegocioPayload => ({
@@ -40,6 +55,9 @@ export const negocioSchema = z
       whatsapp: datos.whatsapp || null,
       horarios: datos.horarios || null,
       urlGoogleMaps: datos.urlGoogleMaps || null,
+      instagramUrl: datos.instagramUrl || null,
+      facebookUrl: datos.facebookUrl || null,
+      tiktokUrl: datos.tiktokUrl || null,
     }),
   );
 
