@@ -16,3 +16,4 @@ export const CLAVE_FOTOS = ['fotos-privadas'] as const;
 export const CLAVE_GALERIA = ['galeria'] as const;
 export const CLAVE_GANADORES = ['ganadores'] as const;
 export const CLAVE_CITAS = ['citas'] as const;
+export const CLAVE_TRABAJADORES = ['trabajadores'] as const;

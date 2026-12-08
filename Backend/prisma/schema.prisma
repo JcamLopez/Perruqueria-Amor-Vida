@@ -88,57 +88,59 @@ enum AlcanceFidelizacion {
 // ---------------------------------------------------------------------------
 
 model Rol {
-  id            Int          @id @default(autoincrement())
-  nombre        String       @unique @db.VarChar(80)
-  descripcion   String?      @db.VarChar(255)
-  esSistema     Boolean      @default(false) @map("es_sistema")
-  activo        Boolean      @default(true)
-  creadoEn      DateTime     @default(now()) @map("creado_en")
-  actualizadoEn DateTime     @updatedAt @map("actualizado_en")
+  id            Int      @id @default(autoincrement())
+  nombre        String   @unique @db.VarChar(80)
+  descripcion   String?  @db.VarChar(255)
+  esSistema     Boolean  @default(false) @map("es_sistema")
+  activo        Boolean  @default(true)
+  creadoEn      DateTime @default(now()) @map("creado_en")
+  actualizadoEn DateTime @updatedAt @map("actualizado_en")
 
-  permisos      RolPermiso[]
-  usuarios      Usuario[]
+  permisos RolPermiso[]
+  usuarios Usuario[]
 
   @@map("roles")
 }
 
 model Permiso {
-  id          Int          @id @default(autoincrement())
-  clave       String       @unique @db.VarChar(80)
-  modulo      String       @db.VarChar(60)
-  descripcion String       @db.VarChar(255)
+  id          Int    @id @default(autoincrement())
+  clave       String @unique @db.VarChar(80)
+  modulo      String @db.VarChar(60)
+  descripcion String @db.VarChar(255)
 
-  roles       RolPermiso[]
+  roles RolPermiso[]
 
   @@map("permisos")
 }
 
 model RolPermiso {
-  rolId     Int     @map("rol_id")
-  permisoId Int     @map("permiso_id")
+  rolId     Int @map("rol_id")
+  permisoId Int @map("permiso_id")
 
-  rol       Rol     @relation(fields: [rolId], references: [id], onDelete: Cascade)
-  permiso   Permiso @relation(fields: [permisoId], references: [id], onDelete: Cascade)
+  rol     Rol     @relation(fields: [rolId], references: [id], onDelete: Cascade)
+  permiso Permiso @relation(fields: [permisoId], references: [id], onDelete: Cascade)
 
   @@id([rolId, permisoId])
   @@map("rol_permisos")
 }
 
 model Usuario {
-  id             Int       @id @default(autoincrement())
-  nombreCompleto String    @map("nombre_completo") @db.VarChar(120)
-  correo         String    @unique @db.VarChar(120)
-  passwordHash   String    @map("password_hash") @db.VarChar(255)
-  rolId          Int       @map("rol_id")
-  activo         Boolean   @default(true)
-  creadoEn       DateTime  @default(now()) @map("creado_en")
-  actualizadoEn  DateTime  @updatedAt @map("actualizado_en")
+  id             Int      @id @default(autoincrement())
+  nombreCompleto String   @map("nombre_completo") @db.VarChar(120)
+  correo         String   @unique @db.VarChar(120)
+  passwordHash   String   @map("password_hash") @db.VarChar(255)
+  rolId          Int      @map("rol_id")
+  activo         Boolean  @default(true)
+  creadoEn       DateTime @default(now()) @map("creado_en")
+  actualizadoEn  DateTime @updatedAt @map("actualizado_en")
 
-  rol            Rol       @relation(fields: [rolId], references: [id])
-  ordenes        OrdenServicio[]
+  rol              Rol                     @relation(fields: [rolId], references: [id])
+  ordenes          OrdenServicio[]
   citasGestionadas Cita[]
-  ventas         Venta[]
-  redenciones    RedencionFidelizacion[]
+  // Datos de trabajador (perfil público y horario), si atiende en la peluquería.
+  perfilTrabajador PerfilTrabajador?
+  ventas           Venta[]
+  redenciones      RedencionFidelizacion[]
 
   @@map("usuarios")
 }
@@ -148,46 +150,46 @@ model Usuario {
 // ---------------------------------------------------------------------------
 
 model Propietario {
-  id             Int       @id @default(autoincrement())
-  documento      String    @unique @db.VarChar(40)
-  nombreCompleto String    @map("nombre_completo") @db.VarChar(120)
-  telefono       String    @db.VarChar(30)
-  correo         String?   @db.VarChar(120)
-  direccion      String?   @db.VarChar(200)
-  activo         Boolean   @default(true)
-  creadoEn       DateTime  @default(now()) @map("creado_en")
-  actualizadoEn  DateTime  @updatedAt @map("actualizado_en")
+  id             Int      @id @default(autoincrement())
+  documento      String   @unique @db.VarChar(40)
+  nombreCompleto String   @map("nombre_completo") @db.VarChar(120)
+  telefono       String   @db.VarChar(30)
+  correo         String?  @db.VarChar(120)
+  direccion      String?  @db.VarChar(200)
+  activo         Boolean  @default(true)
+  creadoEn       DateTime @default(now()) @map("creado_en")
+  actualizadoEn  DateTime @updatedAt @map("actualizado_en")
 
-  mascotas       Mascota[]
-  ventas         Venta[]
-  redenciones    RedencionFidelizacion[]
+  mascotas    Mascota[]
+  ventas      Venta[]
+  redenciones RedencionFidelizacion[]
 
   @@map("propietarios")
 }
 
 model Mascota {
-  id                  Int                  @id @default(autoincrement())
-  propietarioId       Int                  @map("propietario_id")
-  nombre              String               @db.VarChar(80)
+  id                  Int                 @id @default(autoincrement())
+  propietarioId       Int                 @map("propietario_id")
+  nombre              String              @db.VarChar(80)
   especie             Especie
-  raza                String?              @db.VarChar(80)
-  fechaNacimiento     DateTime?            @map("fecha_nacimiento") @db.Date
-  edadManual          String?              @map("edad_manual") @db.VarChar(50)
-  temperamento        TemperamentoMascota  @default(DOCIL)
-  esBravo             Boolean              @default(false) @map("es_bravo")
-  descripcion         String?              @db.Text
-  consentimientoRuta  String?              @map("consentimiento_ruta") @db.VarChar(255)
-  consentimientoFecha DateTime?            @map("consentimiento_fecha")
+  raza                String?             @db.VarChar(80)
+  fechaNacimiento     DateTime?           @map("fecha_nacimiento") @db.Date
+  edadManual          String?             @map("edad_manual") @db.VarChar(50)
+  temperamento        TemperamentoMascota @default(DOCIL)
+  esBravo             Boolean             @default(false) @map("es_bravo")
+  descripcion         String?             @db.Text
+  consentimientoRuta  String?             @map("consentimiento_ruta") @db.VarChar(255)
+  consentimientoFecha DateTime?           @map("consentimiento_fecha")
   // Foto de perfil privada (uploads/privado/fotos-mascotas); solo se sirve con sesión.
-  fotoRuta            String?              @map("foto_ruta") @db.VarChar(255)
-  fotoActualizadaEn   DateTime?            @map("foto_actualizada_en")
-  activo              Boolean              @default(true)
-  creadoEn            DateTime             @default(now()) @map("creado_en")
-  actualizadoEn       DateTime             @updatedAt @map("actualizado_en")
+  fotoRuta            String?             @map("foto_ruta") @db.VarChar(255)
+  fotoActualizadaEn   DateTime?           @map("foto_actualizada_en")
+  activo              Boolean             @default(true)
+  creadoEn            DateTime            @default(now()) @map("creado_en")
+  actualizadoEn       DateTime            @updatedAt @map("actualizado_en")
 
-  propietario         Propietario          @relation(fields: [propietarioId], references: [id])
-  ordenes             OrdenServicio[]
-  ventaDetalles       VentaDetalle[]
+  propietario   Propietario     @relation(fields: [propietarioId], references: [id])
+  ordenes       OrdenServicio[]
+  ventaDetalles VentaDetalle[]
 
   @@map("mascotas")
 }
@@ -197,41 +199,45 @@ model Mascota {
 // ---------------------------------------------------------------------------
 
 model Servicio {
-  id             Int               @id @default(autoincrement())
-  nombre         String            @db.VarChar(100)
-  descripcion    String?           @db.Text
-  precio         Decimal           @db.Decimal(12, 2)
-  imagenUrl      String?           @map("imagen_url") @db.VarChar(255)
-  visiblePublico Boolean           @default(true) @map("visible_publico")
-  activo         Boolean           @default(true)
+  id              Int     @id @default(autoincrement())
+  nombre          String  @db.VarChar(100)
+  descripcion     String? @db.Text
+  precio          Decimal @db.Decimal(12, 2)
+  imagenUrl       String? @map("imagen_url") @db.VarChar(255)
+  // Tiempo que ocupa en la agenda del trabajador.
+  duracionMinutos Int     @default(60) @map("duracion_minutos")
+  visiblePublico  Boolean @default(true) @map("visible_publico")
+  activo          Boolean @default(true)
 
-  paquetes       PaqueteServicio[]
-  citas          CitaServicio[]
+  paquetes PaqueteServicio[]
+  citas    CitaServicio[]
 
   @@map("servicios")
 }
 
 model Paquete {
-  id             Int               @id @default(autoincrement())
-  nombre         String            @db.VarChar(100)
-  descripcion    String?           @db.Text
-  precio         Decimal           @db.Decimal(12, 2)
-  imagenUrl      String?           @map("imagen_url") @db.VarChar(255)
-  visiblePublico Boolean           @default(true) @map("visible_publico")
-  activo         Boolean           @default(true)
+  id              Int     @id @default(autoincrement())
+  nombre          String  @db.VarChar(100)
+  descripcion     String? @db.Text
+  precio          Decimal @db.Decimal(12, 2)
+  imagenUrl       String? @map("imagen_url") @db.VarChar(255)
+  // null = la suma de la duración de sus servicios.
+  duracionMinutos Int?    @map("duracion_minutos")
+  visiblePublico  Boolean @default(true) @map("visible_publico")
+  activo          Boolean @default(true)
 
-  servicios      PaqueteServicio[]
-  citas          Cita[]
+  servicios PaqueteServicio[]
+  citas     Cita[]
 
   @@map("paquetes")
 }
 
 model PaqueteServicio {
-  paqueteId  Int      @map("paquete_id")
-  servicioId Int      @map("servicio_id")
+  paqueteId  Int @map("paquete_id")
+  servicioId Int @map("servicio_id")
 
-  paquete    Paquete  @relation(fields: [paqueteId], references: [id], onDelete: Cascade)
-  servicio   Servicio @relation(fields: [servicioId], references: [id])
+  paquete  Paquete  @relation(fields: [paqueteId], references: [id], onDelete: Cascade)
+  servicio Servicio @relation(fields: [servicioId], references: [id])
 
   @@id([paqueteId, servicioId])
   @@map("paquete_servicios")
@@ -259,10 +265,10 @@ model Promocion {
 // ---------------------------------------------------------------------------
 
 model CategoriaProducto {
-  id          Int      @id @default(autoincrement())
-  nombre      String   @unique @db.VarChar(80)
-  descripcion String?  @db.VarChar(255)
-  activo      Boolean  @default(true)
+  id          Int     @id @default(autoincrement())
+  nombre      String  @unique @db.VarChar(80)
+  descripcion String? @db.VarChar(255)
+  activo      Boolean @default(true)
 
   productos Producto[]
 
@@ -270,19 +276,19 @@ model CategoriaProducto {
 }
 
 model Producto {
-  id              Int               @id @default(autoincrement())
-  categoriaId     Int               @map("categoria_id")
-  nombre          String            @db.VarChar(120)
-  descripcion     String?           @db.Text
-  precioVenta     Decimal           @map("precio_venta") @db.Decimal(12, 2)
-  stockActual     Int               @default(0) @map("stock_actual")
-  stockMinimo     Int               @default(5) @map("stock_minimo")
-  fechaVencimiento DateTime?        @map("fecha_vencimiento") @db.Date
-  imagenUrl       String?           @map("imagen_url") @db.VarChar(255)
-  visiblePublico  Boolean           @default(true) @map("visible_publico")
-  activo          Boolean           @default(true)
+  id               Int       @id @default(autoincrement())
+  categoriaId      Int       @map("categoria_id")
+  nombre           String    @db.VarChar(120)
+  descripcion      String?   @db.Text
+  precioVenta      Decimal   @map("precio_venta") @db.Decimal(12, 2)
+  stockActual      Int       @default(0) @map("stock_actual")
+  stockMinimo      Int       @default(5) @map("stock_minimo")
+  fechaVencimiento DateTime? @map("fecha_vencimiento") @db.Date
+  imagenUrl        String?   @map("imagen_url") @db.VarChar(255)
+  visiblePublico   Boolean   @default(true) @map("visible_publico")
+  activo           Boolean   @default(true)
 
-  categoria       CategoriaProducto @relation(fields: [categoriaId], references: [id])
+  categoria CategoriaProducto @relation(fields: [categoriaId], references: [id])
 
   @@map("productos")
 }
@@ -292,91 +298,91 @@ model Producto {
 // ---------------------------------------------------------------------------
 
 model OrdenServicio {
-  id            Int             @id @default(autoincrement())
-  mascotaId     Int             @map("mascota_id")
-  usuarioId     Int             @map("usuario_id")
-  fechaAtencion DateTime        @default(now()) @map("fecha_atencion")
-  estado        EstadoOrden     @default(PENDIENTE)
-  observaciones String?         @db.Text
+  id                Int         @id @default(autoincrement())
+  mascotaId         Int         @map("mascota_id")
+  usuarioId         Int         @map("usuario_id")
+  fechaAtencion     DateTime    @default(now()) @map("fecha_atencion")
+  estado            EstadoOrden @default(PENDIENTE)
+  observaciones     String?     @db.Text
   // Foto opcional de cómo quedó la mascota (uploads/privado/fotos-visitas); solo se sirve con sesión.
   fotoRuta          String?     @map("foto_ruta") @db.VarChar(255)
   fotoActualizadaEn DateTime?   @map("foto_actualizada_en")
   // Se vincula cuando se cobra la orden.
-  ventaId       Int?            @map("venta_id")
+  ventaId           Int?        @map("venta_id")
 
-  mascota       Mascota         @relation(fields: [mascotaId], references: [id])
-  usuario       Usuario         @relation(fields: [usuarioId], references: [id])
-  venta         Venta?          @relation(fields: [ventaId], references: [id])
-  detalles      OrdenDetalle[]
-  cita          Cita?
+  mascota  Mascota        @relation(fields: [mascotaId], references: [id])
+  usuario  Usuario        @relation(fields: [usuarioId], references: [id])
+  venta    Venta?         @relation(fields: [ventaId], references: [id])
+  detalles OrdenDetalle[]
+  cita     Cita?
 
   @@map("ordenes_servicio")
 }
 
 model OrdenDetalle {
-  id              Int            @id @default(autoincrement())
-  ordenId         Int            @map("orden_id")
-  tipoItem        TipoItemOrden  @map("tipo_item")
+  id                   Int           @id @default(autoincrement())
+  ordenId              Int           @map("orden_id")
+  tipoItem             TipoItemOrden @map("tipo_item")
   // Referencia polimórfica (servicio o paquete según tipo_item); sin FK en BD.
-  referenciaId    Int            @map("referencia_id")
-  descripcion     String         @db.VarChar(150)
+  referenciaId         Int           @map("referencia_id")
+  descripcion          String        @db.VarChar(150)
   // Precio unitario de catálogo congelado al agregar la línea.
-  precioAplicado  Decimal        @map("precio_aplicado") @db.Decimal(12, 2)
-  cantidad        Int            @default(1)
+  precioAplicado       Decimal       @map("precio_aplicado") @db.Decimal(12, 2)
+  cantidad             Int           @default(1)
   // Descuento total de la línea, congelado. Total = precioAplicado * cantidad - descuentoAplicado.
-  descuentoAplicado    Decimal   @default(0) @map("descuento_aplicado") @db.Decimal(12, 2)
+  descuentoAplicado    Decimal       @default(0) @map("descuento_aplicado") @db.Decimal(12, 2)
   // Promoción aplicada; sin FK: la descripción congelada conserva el historial.
-  promocionId          Int?      @map("promocion_id")
-  promocionDescripcion String?   @map("promocion_descripcion") @db.VarChar(180)
+  promocionId          Int?          @map("promocion_id")
+  promocionDescripcion String?       @map("promocion_descripcion") @db.VarChar(180)
   // Servicios que traía el paquete al agregarlo.
-  incluye              String?   @db.Text
+  incluye              String?       @db.Text
 
-  orden           OrdenServicio  @relation(fields: [ordenId], references: [id], onDelete: Cascade)
+  orden OrdenServicio @relation(fields: [ordenId], references: [id], onDelete: Cascade)
 
   @@map("orden_detalles")
 }
 
 model Venta {
-  id             Int           @id @default(autoincrement())
+  id             Int        @id @default(autoincrement())
   // NULL = "Cliente mostrador".
-  propietarioId  Int?          @map("propietario_id")
-  usuarioId      Int           @map("usuario_id")
-  fechaVenta     DateTime      @default(now()) @map("fecha_venta")
-  subtotal       Decimal       @db.Decimal(12, 2)
-  descuentoTotal Decimal       @default(0) @map("descuento_total") @db.Decimal(12, 2)
-  total          Decimal       @db.Decimal(12, 2)
-  metodoPago     MetodoPago    @map("metodo_pago")
-  notas          String?       @db.Text
+  propietarioId  Int?       @map("propietario_id")
+  usuarioId      Int        @map("usuario_id")
+  fechaVenta     DateTime   @default(now()) @map("fecha_venta")
+  subtotal       Decimal    @db.Decimal(12, 2)
+  descuentoTotal Decimal    @default(0) @map("descuento_total") @db.Decimal(12, 2)
+  total          Decimal    @db.Decimal(12, 2)
+  metodoPago     MetodoPago @map("metodo_pago")
+  notas          String?    @db.Text
 
-  propietario    Propietario?  @relation(fields: [propietarioId], references: [id])
-  usuario        Usuario       @relation(fields: [usuarioId], references: [id])
-  detalles       VentaDetalle[]
-  ordenes        OrdenServicio[]
+  propietario Propietario?    @relation(fields: [propietarioId], references: [id])
+  usuario     Usuario         @relation(fields: [usuarioId], references: [id])
+  detalles    VentaDetalle[]
+  ordenes     OrdenServicio[]
 
   @@map("ventas")
 }
 
 // Congela precios y descripciones históricas.
 model VentaDetalle {
-  id                  Int           @id @default(autoincrement())
-  ventaId             Int           @map("venta_id")
-  tipoItem            TipoItemVenta @map("tipo_item")
+  id                   Int           @id @default(autoincrement())
+  ventaId              Int           @map("venta_id")
+  tipoItem             TipoItemVenta @map("tipo_item")
   // Referencia polimórfica (servicio, paquete o producto según tipo_item); sin FK en BD.
-  referenciaId        Int           @map("referencia_id")
-  mascotaId           Int?          @map("mascota_id")
-  descripcionHistorica String       @map("descripcion_historica") @db.VarChar(150)
-  cantidad            Int
-  precioUnitario      Decimal       @map("precio_unitario") @db.Decimal(12, 2)
-  descuentoAplicado   Decimal       @default(0) @map("descuento_aplicado") @db.Decimal(12, 2)
-  subtotal            Decimal       @db.Decimal(12, 2)
+  referenciaId         Int           @map("referencia_id")
+  mascotaId            Int?          @map("mascota_id")
+  descripcionHistorica String        @map("descripcion_historica") @db.VarChar(150)
+  cantidad             Int
+  precioUnitario       Decimal       @map("precio_unitario") @db.Decimal(12, 2)
+  descuentoAplicado    Decimal       @default(0) @map("descuento_aplicado") @db.Decimal(12, 2)
+  subtotal             Decimal       @db.Decimal(12, 2)
   // Promoción aplicada; sin FK: la descripción congelada conserva el historial.
-  promocionId          Int?         @map("promocion_id")
-  promocionDescripcion String?      @map("promocion_descripcion") @db.VarChar(180)
+  promocionId          Int?          @map("promocion_id")
+  promocionDescripcion String?       @map("promocion_descripcion") @db.VarChar(180)
   // Servicios que traía el paquete cobrado (JSON).
-  incluye              String?      @db.Text
+  incluye              String?       @db.Text
 
-  venta               Venta         @relation(fields: [ventaId], references: [id], onDelete: Cascade)
-  mascota             Mascota?      @relation(fields: [mascotaId], references: [id])
+  venta   Venta    @relation(fields: [ventaId], references: [id], onDelete: Cascade)
+  mascota Mascota? @relation(fields: [mascotaId], references: [id])
 
   @@map("venta_detalles")
 }
@@ -400,24 +406,24 @@ model CampanaFidelizacion {
   activo                Boolean              @default(true)
   creadoEn              DateTime             @default(now()) @map("creado_en")
 
-  redenciones           RedencionFidelizacion[]
-  ganadores             PublicacionGanador[]
+  redenciones RedencionFidelizacion[]
+  ganadores   PublicacionGanador[]
 
   @@map("campanas_fidelizacion")
 }
 
 model RedencionFidelizacion {
-  id             Int                 @id @default(autoincrement())
-  campanaId      Int                 @map("campana_id")
-  propietarioId  Int                 @map("propietario_id")
+  id             Int      @id @default(autoincrement())
+  campanaId      Int      @map("campana_id")
+  propietarioId  Int      @map("propietario_id")
   // Ej.: '2026-12-01', '2026-W49', '2026-12', '2026', 'RANGO', 'CICLO-1'
-  periodoClave   String              @map("periodo_clave") @db.VarChar(40)
-  entregadoPorId Int                 @map("entregado_por_id")
-  fechaRedencion DateTime            @default(now()) @map("fecha_redencion")
+  periodoClave   String   @map("periodo_clave") @db.VarChar(40)
+  entregadoPorId Int      @map("entregado_por_id")
+  fechaRedencion DateTime @default(now()) @map("fecha_redencion")
 
-  campana        CampanaFidelizacion @relation(fields: [campanaId], references: [id])
-  propietario    Propietario         @relation(fields: [propietarioId], references: [id])
-  entregadoPor   Usuario             @relation(fields: [entregadoPorId], references: [id])
+  campana      CampanaFidelizacion @relation(fields: [campanaId], references: [id])
+  propietario  Propietario         @relation(fields: [propietarioId], references: [id])
+  entregadoPor Usuario             @relation(fields: [entregadoPorId], references: [id])
 
   @@unique([campanaId, propietarioId, periodoClave])
   @@map("redenciones_fidelizacion")
@@ -429,21 +435,24 @@ model RedencionFidelizacion {
 // ---------------------------------------------------------------------------
 
 model ConfiguracionNegocio {
-  id             Int       @id @default(autoincrement())
-  nombreComercial String   @map("nombre_comercial") @db.VarChar(120)
-  descripcionSeo String?   @map("descripcion_seo") @db.Text
-  direccion      String?   @db.VarChar(200)
-  ciudad         String?   @db.VarChar(100)
-  barrio         String?   @db.VarChar(100)
-  telefono       String?   @db.VarChar(30)
-  whatsapp       String?   @db.VarChar(30)
-  horarios       String?   @db.VarChar(255)
-  urlGoogleMaps  String?   @map("url_google_maps") @db.VarChar(255)
+  id                       Int      @id @default(autoincrement())
+  nombreComercial          String   @map("nombre_comercial") @db.VarChar(120)
+  descripcionSeo           String?  @map("descripcion_seo") @db.Text
+  direccion                String?  @db.VarChar(200)
+  ciudad                   String?  @db.VarChar(100)
+  barrio                   String?  @db.VarChar(100)
+  telefono                 String?  @db.VarChar(30)
+  whatsapp                 String?  @db.VarChar(30)
+  horarios                 String?  @db.VarChar(255)
+  urlGoogleMaps            String?  @map("url_google_maps") @db.VarChar(255)
   // Redes sociales (solo https del dominio de cada red).
-  instagramUrl   String?   @map("instagram_url") @db.VarChar(255)
-  facebookUrl    String?   @map("facebook_url") @db.VarChar(255)
-  tiktokUrl      String?   @map("tiktok_url") @db.VarChar(255)
-  actualizadoEn  DateTime  @updatedAt @map("actualizado_en")
+  instagramUrl             String?  @map("instagram_url") @db.VarChar(255)
+  facebookUrl              String?  @map("facebook_url") @db.VarChar(255)
+  tiktokUrl                String?  @map("tiktok_url") @db.VarChar(255)
+  // Horas "HH:mm" de Colombia: hasta cuándo se reserva para hoy y hasta cuándo se recibe la mascota.
+  horaLimiteReservaHoy     String?  @map("hora_limite_reserva_hoy") @db.VarChar(5)
+  horaLimiteEntregaMascota String?  @map("hora_limite_entrega_mascota") @db.VarChar(5)
+  actualizadoEn            DateTime @updatedAt @map("actualizado_en")
 
   @@map("configuracion_negocio")
 }
@@ -456,21 +465,21 @@ enum TipoPublicacionGaleria {
 // Galería pública "Transformaciones y videos". Contenido público explícito del administrador:
 // sin relación con las fotos privadas de mascotas u órdenes (uploads/publico/galeria).
 model PublicacionGaleria {
-  id                Int                     @id @default(autoincrement())
+  id                Int                    @id @default(autoincrement())
   // Inmutable tras la creación.
   tipo              TipoPublicacionGaleria
-  titulo            String                  @db.VarChar(120)
-  descripcion       String?                 @db.VarChar(500)
-  orden             Int                     @default(0)
-  visiblePublico    Boolean                 @default(true) @map("visible_publico")
-  activo            Boolean                 @default(true)
-  imagenAntesRuta   String?                 @map("imagen_antes_ruta") @db.VarChar(255)
-  imagenDespuesRuta String?                 @map("imagen_despues_ruta") @db.VarChar(255)
+  titulo            String                 @db.VarChar(120)
+  descripcion       String?                @db.VarChar(500)
+  orden             Int                    @default(0)
+  visiblePublico    Boolean                @default(true) @map("visible_publico")
+  activo            Boolean                @default(true)
+  imagenAntesRuta   String?                @map("imagen_antes_ruta") @db.VarChar(255)
+  imagenDespuesRuta String?                @map("imagen_despues_ruta") @db.VarChar(255)
   // Solo enlace externo (YouTube, Shorts, Instagram Reels o TikTok).
-  videoUrl          String?                 @map("video_url") @db.VarChar(500)
-  miniaturaRuta     String?                 @map("miniatura_ruta") @db.VarChar(255)
-  creadoEn          DateTime                @default(now()) @map("creado_en")
-  actualizadoEn     DateTime                @updatedAt @map("actualizado_en")
+  videoUrl          String?                @map("video_url") @db.VarChar(500)
+  miniaturaRuta     String?                @map("miniatura_ruta") @db.VarChar(255)
+  creadoEn          DateTime               @default(now()) @map("creado_en")
+  actualizadoEn     DateTime               @updatedAt @map("actualizado_en")
 
   @@index([orden])
   @@map("publicaciones_galeria")
@@ -506,7 +515,7 @@ model PublicacionGanador {
   creadoEn            DateTime                @default(now()) @map("creado_en")
   actualizadoEn       DateTime                @updatedAt @map("actualizado_en")
 
-  campana             CampanaFidelizacion?    @relation(fields: [campanaId], references: [id], onDelete: SetNull)
+  campana CampanaFidelizacion? @relation(fields: [campanaId], references: [id], onDelete: SetNull)
 
   @@index([orden])
   @@map("publicaciones_ganadores")
@@ -533,50 +542,97 @@ enum FranjaCita {
 // Solicitud de cita hecha desde la página pública. Los datos del cliente se escriben a mano:
 // nunca se cruzan con la tabla de propietarios desde el lado público.
 model Cita {
-  id               Int            @id @default(autoincrement())
-  codigo           String         @unique @db.VarChar(12)
-  nombreCliente    String         @map("nombre_cliente") @db.VarChar(120)
-  telefono         String         @db.VarChar(20)
-  documentoCliente String?        @map("documento_cliente") @db.VarChar(20)
-  nombreMascota    String         @map("nombre_mascota") @db.VarChar(60)
+  id               Int           @id @default(autoincrement())
+  codigo           String        @unique @db.VarChar(12)
+  nombreCliente    String        @map("nombre_cliente") @db.VarChar(120)
+  telefono         String        @db.VarChar(20)
+  documentoCliente String?       @map("documento_cliente") @db.VarChar(20)
+  nombreMascota    String        @map("nombre_mascota") @db.VarChar(60)
   especie          Especie
   tamano           TamanoMascota
-  observaciones    String?        @db.VarChar(500)
+  observaciones    String?       @db.VarChar(500)
   // Un paquete o uno o varios servicios (CitaServicio), nunca ambos.
-  paqueteId        Int?           @map("paquete_id")
-  paqueteNombre    String?        @map("paquete_nombre") @db.VarChar(120)
+  paqueteId        Int?          @map("paquete_id")
+  paqueteNombre    String?       @map("paquete_nombre") @db.VarChar(120)
   // Referencial: mismo precio (con promoción) que mostraba la página al solicitar.
-  estimado         Decimal        @db.Decimal(12, 2)
-  fechaSolicitada  DateTime       @map("fecha_solicitada") @db.Date
+  estimado         Decimal       @db.Decimal(12, 2)
+  fechaSolicitada  DateTime      @map("fecha_solicitada") @db.Date
   franja           FranjaCita
   // HH:mm que fija recepción al confirmar; opcional.
-  horaConfirmada   String?        @map("hora_confirmada") @db.VarChar(5)
-  estado           EstadoCita     @default(PENDIENTE)
-  notasInternas    String?        @map("notas_internas") @db.VarChar(1000)
-  gestionadoPorId  Int?           @map("gestionado_por_id")
-  ordenServicioId  Int?           @unique @map("orden_servicio_id")
-  creadoEn         DateTime       @default(now()) @map("creado_en")
-  actualizadoEn    DateTime       @updatedAt @map("actualizado_en")
+  horaConfirmada   String?       @map("hora_confirmada") @db.VarChar(5)
+  // Agenda por disponibilidad real (opcionales: las citas por franja no los tienen).
+  trabajadorId     Int?          @map("trabajador_id")
+  horaSolicitada   String?       @map("hora_solicitada") @db.VarChar(5)
+  duracionMinutos  Int?          @map("duracion_minutos")
+  estado           EstadoCita    @default(PENDIENTE)
+  notasInternas    String?       @map("notas_internas") @db.VarChar(1000)
+  gestionadoPorId  Int?          @map("gestionado_por_id")
+  ordenServicioId  Int?          @unique @map("orden_servicio_id")
+  creadoEn         DateTime      @default(now()) @map("creado_en")
+  actualizadoEn    DateTime      @updatedAt @map("actualizado_en")
 
-  paquete          Paquete?       @relation(fields: [paqueteId], references: [id], onDelete: SetNull)
-  gestionadoPor    Usuario?       @relation(fields: [gestionadoPorId], references: [id], onDelete: SetNull)
-  ordenServicio    OrdenServicio? @relation(fields: [ordenServicioId], references: [id], onDelete: SetNull)
-  servicios        CitaServicio[]
+  paquete       Paquete?          @relation(fields: [paqueteId], references: [id], onDelete: SetNull)
+  gestionadoPor Usuario?          @relation(fields: [gestionadoPorId], references: [id], onDelete: SetNull)
+  ordenServicio OrdenServicio?    @relation(fields: [ordenServicioId], references: [id], onDelete: SetNull)
+  trabajador    PerfilTrabajador? @relation(fields: [trabajadorId], references: [id], onDelete: SetNull)
+  servicios     CitaServicio[]
 
   @@index([estado, fechaSolicitada])
+  @@index([trabajadorId, fechaSolicitada])
   @@map("citas")
 }
 
 // Servicio elegido con su nombre y precio estimado congelados al solicitar.
 model CitaServicio {
-  id         Int      @id @default(autoincrement())
-  citaId     Int      @map("cita_id")
-  servicioId Int?     @map("servicio_id")
-  nombre     String   @db.VarChar(120)
-  precio     Decimal  @db.Decimal(12, 2)
+  id         Int     @id @default(autoincrement())
+  citaId     Int     @map("cita_id")
+  servicioId Int?    @map("servicio_id")
+  nombre     String  @db.VarChar(120)
+  precio     Decimal @db.Decimal(12, 2)
 
-  cita       Cita     @relation(fields: [citaId], references: [id], onDelete: Cascade)
-  servicio   Servicio? @relation(fields: [servicioId], references: [id], onDelete: SetNull)
+  cita     Cita      @relation(fields: [citaId], references: [id], onDelete: Cascade)
+  servicio Servicio? @relation(fields: [servicioId], references: [id], onDelete: SetNull)
 
   @@map("cita_servicios")
+}
+
+// Perfil de trabajador: extiende la cuenta de Usuario (mismo login, rol y estado).
+// documento y teléfono son privados; nombrePublico, especialidad, descripción y foto se muestran en /agendar.
+model PerfilTrabajador {
+  id            Int       @id @default(autoincrement())
+  usuarioId     Int       @unique @map("usuario_id")
+  documento     String    @unique @db.VarChar(20)
+  telefono      String    @db.VarChar(20)
+  nombrePublico String    @map("nombre_publico") @db.VarChar(60)
+  especialidad  String?   @db.VarChar(100)
+  descripcion   String?   @db.VarChar(300)
+  fotoRuta      String?   @map("foto_ruta") @db.VarChar(255)
+  // Aparece en la agenda pública y se le pueden asignar citas.
+  atiendeCitas  Boolean   @default(true) @map("atiende_citas")
+  // Día (Colombia) que el trabajador cerró: no recibe solicitudes nuevas para ese día.
+  fechaCerrada  DateTime? @map("fecha_cerrada") @db.Date
+  creadoEn      DateTime  @default(now()) @map("creado_en")
+  actualizadoEn DateTime  @updatedAt @map("actualizado_en")
+
+  usuario  Usuario             @relation(fields: [usuarioId], references: [id])
+  horarios HorarioTrabajador[]
+  citas    Cita[]
+
+  @@map("perfiles_trabajador")
+}
+
+// Jornada de un día de la semana (1 = lunes … 7 = domingo), en hora de Colombia "HH:mm".
+model HorarioTrabajador {
+  id             Int     @id @default(autoincrement())
+  trabajadorId   Int     @map("trabajador_id")
+  diaSemana      Int     @map("dia_semana") @db.TinyInt
+  horaInicio     String  @map("hora_inicio") @db.VarChar(5)
+  horaFin        String  @map("hora_fin") @db.VarChar(5)
+  almuerzoInicio String? @map("almuerzo_inicio") @db.VarChar(5)
+  almuerzoFin    String? @map("almuerzo_fin") @db.VarChar(5)
+
+  trabajador PerfilTrabajador @relation(fields: [trabajadorId], references: [id], onDelete: Cascade)
+
+  @@unique([trabajadorId, diaSemana])
+  @@map("horarios_trabajador")
 }

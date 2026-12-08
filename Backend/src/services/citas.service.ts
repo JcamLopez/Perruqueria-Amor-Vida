@@ -1,16 +1,30 @@
 import type { EstadoCita, Prisma } from '@prisma/client';
 import { prisma } from '../config/prisma.js';
 import { NotFoundError, ReglaNegocioError, ValidationError } from '../errors/index.js';
-import type { AccionCitaInput, CrearCitaPublicaInput, ListarCitasQuery } from '../schemas/citas.schema.js';
+import type {
+  AccionCitaInput,
+  CrearCitaPublicaInput,
+  ListarCitasQuery,
+} from '../schemas/citas.schema.js';
 import type { ResultadoPaginado } from '../types/paginacion.types.js';
-import { generarCodigoCita, TRANSICIONES_CITA } from '../utils/citas.js';
+import { generarCodigoCita, horaDeNegocio, TRANSICIONES_CITA } from '../utils/citas.js';
 import { diaAFecha, diaDeNegocio } from '../utils/promociones.js';
+import { elegirTrabajador, hayEquipoEnAgenda } from './agenda.service.js';
+import { obtenerNegocio } from './negocio.service.js';
 import { mapearCita, mapearCitaCreada, type CitaCompleta } from './mapeos.js';
 import { obtenerCatalogo } from './publico.service.js';
+
+const TRABAJADOR_DE_CITA = { select: { id: true, nombrePublico: true, fotoRuta: true, usuarioId: true } } as const;
 
 export const INCLUIR_CITA = {
   servicios: { orderBy: { id: 'asc' } },
   gestionadoPor: { select: { id: true, nombreCompleto: true } },
+  trabajador: TRABAJADOR_DE_CITA,
+} satisfies Prisma.CitaInclude;
+
+const INCLUIR_CITA_CREADA = {
+  servicios: { orderBy: { id: 'asc' } },
+  trabajador: TRABAJADOR_DE_CITA,
 } satisfies Prisma.CitaInclude;
 
 const ETIQUETA_ESTADO: Readonly<Record<EstadoCita, string>> = {
@@ -29,13 +43,18 @@ async function codigoLibre(): Promise<string> {
   throw new ReglaNegocioError('No pudimos generar el código de tu solicitud. Inténtalo de nuevo');
 }
 
-// Solicitud pública: solo escribe la cita y responde su resumen. Nunca consulta propietarios.
-export async function crearCitaPublica({ sitioWeb, servicioIds, paqueteId, ...datos }: CrearCitaPublicaInput) {
-  // Mismos ítems y precios (con promoción) que muestra la página pública.
-  const catalogo = await obtenerCatalogo();
-  const precioDe = (item: { precio: number; promocion: { precioPromocional: number | null } | null }) =>
-    item.promocion?.precioPromocional ?? item.precio;
+type ItemPublicoAgenda = {
+  id: number;
+  nombre: string;
+  precio: number;
+  promocion: { precioPromocional: number | null } | null;
+};
 
+const precioDe = (item: ItemPublicoAgenda) => item.promocion?.precioPromocional ?? item.precio;
+
+// Ítems publicados que eligió el cliente (mismos precios con promoción y duraciones que ve la página).
+async function resolverItems(servicioIds: readonly number[], paqueteId: number | null) {
+  const catalogo = await obtenerCatalogo();
   const servicios = servicioIds.map((id) => catalogo.servicios.find((servicio) => servicio.id === id));
   const paquete = paqueteId === null ? null : catalogo.paquetes.find((item) => item.id === paqueteId);
   if (servicios.some((servicio) => !servicio)) {
@@ -48,9 +67,28 @@ export async function crearCitaPublica({ sitioWeb, servicioIds, paqueteId, ...da
       { campo: 'paqueteId', mensaje: 'Recarga la página y vuelve a elegir' },
     ]);
   }
-  const elegidos = servicios.flatMap((servicio) => (servicio ? [servicio] : []));
-  const estimado = paquete ? precioDe(paquete) : elegidos.reduce((suma, servicio) => suma + precioDe(servicio), 0);
-  const resumenItems = { servicios: elegidos.map((servicio) => servicio.nombre), paquete: paquete?.nombre ?? null };
+  const elegidos: ItemPublicoAgenda[] = servicios.flatMap((servicio) => (servicio ? [servicio] : []));
+  return {
+    elegidos,
+    paquete,
+    estimado: paquete ? precioDe(paquete) : elegidos.reduce((suma, servicio) => suma + precioDe(servicio), 0),
+  };
+}
+
+// Solicitud pública: solo escribe la cita y responde su resumen. Nunca consulta propietarios.
+export async function crearCitaPublica({
+  sitioWeb,
+  servicioIds,
+  paqueteId,
+  trabajadorId,
+  ...datos
+}: CrearCitaPublicaInput) {
+  const { elegidos, paquete, estimado } = await resolverItems(servicioIds, paqueteId);
+  const { horaLimiteReservaHoy } = await obtenerNegocio();
+  if (datos.fechaSolicitada === diaDeNegocio() && horaLimiteReservaHoy && horaDeNegocio() >= horaLimiteReservaHoy) {
+    const mensaje = `Las reservas para hoy se reciben hasta las ${horaLimiteReservaHoy}. Elige otro día`;
+    throw new ValidationError(mensaje, [{ campo: 'fechaSolicitada', mensaje }]);
+  }
 
   // Un bot llenó el campo oculto: se responde igual, pero no se guarda nada.
   if (sitioWeb) {
@@ -58,11 +96,26 @@ export async function crearCitaPublica({ sitioWeb, servicioIds, paqueteId, ...da
       codigo: generarCodigoCita(),
       estado: 'PENDIENTE' as const,
       fechaSolicitada: datos.fechaSolicitada,
-      franja: datos.franja,
+      trabajador: null,
       nombreMascota: datos.nombreMascota,
-      ...resumenItems,
+      servicios: elegidos.map((servicio) => servicio.nombre),
+      paquete: paquete?.nombre ?? null,
       estimado,
+      duracionMinutos: null,
     };
+  }
+
+  // Sin equipo configurado la solicitud queda sin asignar.
+  let asignado: number | null = null;
+  if (await hayEquipoEnAgenda()) {
+    asignado = await elegirTrabajador(datos.fechaSolicitada, trabajadorId);
+    if (asignado === null) {
+      throw new ValidationError('No recibimos reservas para ese día', [
+        trabajadorId !== null
+          ? { campo: 'trabajadorId', mensaje: 'Ese profesional no recibe reservas ese día. Elige otra fecha o profesional' }
+          : { campo: 'fechaSolicitada', mensaje: 'Ese día no recibimos reservas. Elige otra fecha' },
+      ]);
+    }
   }
 
   const cita = await prisma.cita.create({
@@ -73,19 +126,24 @@ export async function crearCitaPublica({ sitioWeb, servicioIds, paqueteId, ...da
       paqueteId: paquete?.id ?? null,
       paqueteNombre: paquete?.nombre ?? null,
       estimado,
+      trabajadorId: asignado,
+      // La columna es obligatoria pero ya no se usan franjas: valor de relleno que nunca se muestra.
+      franja: 'MANANA',
       servicios: {
         create: elegidos.map((servicio) => ({ servicioId: servicio.id, nombre: servicio.nombre, precio: precioDe(servicio) })),
       },
     },
-    include: { servicios: { orderBy: { id: 'asc' } } },
+    include: INCLUIR_CITA_CREADA,
   });
   return mapearCitaCreada(cita);
 }
 
-function construirFiltro(consulta: ListarCitasQuery): Prisma.CitaWhereInput {
-  const { busqueda, estado, desde, hasta } = consulta;
+// trabajadorPropio: perfil de quien consulta cuando pide solo sus citas (-1 si no es trabajador).
+function construirFiltro(consulta: ListarCitasQuery, trabajadorPropio: number | null): Prisma.CitaWhereInput {
+  const { busqueda, estado, desde, hasta, trabajadorId } = consulta;
   return {
     ...(estado ? { estado } : {}),
+    ...(trabajadorPropio !== null ? { trabajadorId: trabajadorPropio } : trabajadorId ? { trabajadorId } : {}),
     ...(desde || hasta
       ? { fechaSolicitada: { ...(desde ? { gte: diaAFecha(desde) } : {}), ...(hasta ? { lte: diaAFecha(hasta) } : {}) } }
       : {}),
@@ -102,15 +160,21 @@ function construirFiltro(consulta: ListarCitasQuery): Prisma.CitaWhereInput {
   };
 }
 
-export async function listarCitas(consulta: ListarCitasQuery): Promise<ResultadoPaginado<ReturnType<typeof mapearCita>>> {
-  const filtro = construirFiltro(consulta);
+export async function listarCitas(
+  consulta: ListarCitasQuery,
+  usuarioId: number,
+): Promise<ResultadoPaginado<ReturnType<typeof mapearCita>>> {
+  const propio = consulta.mias
+    ? ((await prisma.perfilTrabajador.findUnique({ where: { usuarioId }, select: { id: true } }))?.id ?? -1)
+    : null;
+  const filtro = construirFiltro(consulta, propio);
   const { direccion, pagina, porPagina } = consulta;
   const [total, citas] = await prisma.$transaction([
     prisma.cita.count({ where: filtro }),
     prisma.cita.findMany({
       where: filtro,
       include: INCLUIR_CITA,
-      orderBy: [{ fechaSolicitada: direccion }, { franja: direccion }, { creadoEn: direccion }],
+      orderBy: [{ fechaSolicitada: direccion }, { creadoEn: direccion }],
       skip: (pagina - 1) * porPagina,
       take: porPagina,
     }),
@@ -128,7 +192,9 @@ export async function obtenerResumen() {
     prisma.cita.count({ where: { estado: activas, fechaSolicitada: hoy } }),
     prisma.cita.count({ where: { estado: activas, fechaSolicitada: { gt: hoy, lte: enUnaSemana } } }),
   ]);
-  return { pendientes, hoy: hoyTotal, proximas };
+  // Lo usa el panel para el mensaje de confirmación, sin requerir permiso de configuración.
+  const { horaLimiteEntregaMascota } = await obtenerNegocio();
+  return { pendientes, hoy: hoyTotal, proximas, horaLimiteEntregaMascota };
 }
 
 async function obtenerEntidad(id: number): Promise<CitaCompleta> {
@@ -145,7 +211,6 @@ export async function obtenerCita(id: number) {
 
 const ESTADO_DESTINO: Readonly<Record<AccionCitaInput['accion'], EstadoCita | null>> = {
   CONFIRMAR: 'CONFIRMADA',
-  REPROGRAMAR: null,
   CANCELAR: 'CANCELADA',
   ATENDER: 'ATENDIDA',
   NOTAS: null,
@@ -162,11 +227,8 @@ export async function aplicarAccion(id: number, datos: AccionCitaInput, usuarioI
     gestionadoPorId: usuarioId,
     ...(destino ? { estado: destino } : {}),
     ...(datos.notasInternas !== undefined ? { notasInternas: datos.notasInternas } : {}),
-    ...(datos.accion === 'CONFIRMAR' ? { horaConfirmada: datos.horaConfirmada } : {}),
-    ...(datos.accion === 'REPROGRAMAR'
-      ? { fechaSolicitada: diaAFecha(datos.fechaSolicitada), franja: datos.franja, horaConfirmada: datos.horaConfirmada }
-      : {}),
   };
+
   // Solo se escribe si la cita sigue en el estado que se validó.
   const { count } = await prisma.cita.updateMany({ where: { id, estado: actual.estado }, data: cambios });
   if (count === 0) {

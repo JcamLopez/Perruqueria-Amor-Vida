@@ -39,3 +39,18 @@ export const imagenCatalogoSchema = z.instanceof(File, { error: 'Selecciona una 
   const mensaje = validarImagenCatalogo(archivo);
   if (mensaje) contexto.addIssue({ code: 'custom', message: mensaje });
 });
+
+// Minutos de agenda: de 15 a 480, en pasos de 5 (mismas reglas que el Backend).
+export const duracionMinutosSchema = z
+  .string()
+  .trim()
+  .min(1, { error: 'Escribe la duración en minutos' })
+  .regex(/^\d+$/, { error: 'Escribe solo números' })
+  .transform(Number)
+  .pipe(
+    z
+      .number()
+      .min(15, { error: 'La duración mínima es de 15 minutos' })
+      .max(480, { error: 'La duración máxima es de 480 minutos (8 horas)' })
+      .multipleOf(5, { error: 'Usa pasos de 5 minutos' }),
+  );

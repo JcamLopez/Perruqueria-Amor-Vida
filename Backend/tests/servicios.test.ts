@@ -126,6 +126,8 @@ describe('Creación y edición de servicios', () => {
       descripcion: null,
       precio: 12000.5,
       imagenUrl: null,
+      // Sin duración en el cuerpo, toma la de por defecto.
+      duracionMinutos: 60,
       visiblePublico: true,
       activo: true,
     });

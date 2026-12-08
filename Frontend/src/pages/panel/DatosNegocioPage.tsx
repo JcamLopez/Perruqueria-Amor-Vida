@@ -32,6 +32,8 @@ const CAMPOS = [
   'instagramUrl',
   'facebookUrl',
   'tiktokUrl',
+  'horaLimiteReservaHoy',
+  'horaLimiteEntregaMascota',
 ] as const;
 
 function aFormulario(negocio: Negocio): NegocioFormularioEntrada {
@@ -143,6 +145,29 @@ function FormularioNegocio({ negocio }: { negocio: Negocio }) {
           error={errors.urlGoogleMaps?.message}
           {...register('urlGoogleMaps')}
         />
+      </Card>
+
+      <Card className="flex flex-col gap-4 p-5">
+        <div>
+          <h2 className="text-base font-bold text-texto">Reservas en línea (opcional)</h2>
+          <p className="mt-1 text-sm text-texto-suave">Hora de Colombia. Déjalas vacías si no quieres límite.</p>
+        </div>
+        <div className="grid items-start gap-4 sm:grid-cols-2">
+          <Input
+            etiqueta="Reservas para hoy hasta"
+            type="time"
+            error={errors.horaLimiteReservaHoy?.message}
+            ayuda="Después de esta hora solo se puede reservar para otro día."
+            {...register('horaLimiteReservaHoy')}
+          />
+          <Input
+            etiqueta="Recibir la mascota antes de"
+            type="time"
+            error={errors.horaLimiteEntregaMascota?.message}
+            ayuda="Se incluye en el WhatsApp de confirmación."
+            {...register('horaLimiteEntregaMascota')}
+          />
+        </div>
       </Card>
 
       <Card className="flex flex-col gap-4 p-5">

@@ -29,12 +29,13 @@ import { ayudaPrecio, leerPrecio } from '../../utils/moneda';
 import { ResumenAhorro } from './ResumenAhorro';
 import { SelectorServicios } from './SelectorServicios';
 
-const CAMPOS = ['nombre', 'descripcion', 'precio', 'activo', 'visiblePublico', 'servicioIds'] as const;
+const CAMPOS = ['nombre', 'descripcion', 'precio', 'duracionMinutos', 'activo', 'visiblePublico', 'servicioIds'] as const;
 
 const VACIO: PaqueteFormularioEntrada = {
   nombre: '',
   descripcion: '',
   precio: '',
+  duracionMinutos: '',
   activo: true,
   visiblePublico: true,
   servicioIds: [],
@@ -91,6 +92,7 @@ export function PaqueteFormModal({ abierto, paquete, onCerrar }: PaqueteFormModa
             nombre: paquete.nombre,
             descripcion: paquete.descripcion ?? '',
             precio: String(paquete.precio),
+            duracionMinutos: paquete.duracionMinutos === null ? '' : String(paquete.duracionMinutos),
             activo: paquete.activo,
             visiblePublico: paquete.visiblePublico,
             servicioIds: paquete.servicios.map((servicio) => servicio.id),
@@ -107,6 +109,7 @@ export function PaqueteFormModal({ abierto, paquete, onCerrar }: PaqueteFormModa
 
   const opciones = construirOpciones(serviciosActivos.data ?? [], paquete);
   const elegidos = opciones.filter((servicio) => servicioIds.includes(servicio.id));
+  const duracionSumada = elegidos.reduce((suma, servicio) => suma + servicio.duracionMinutos, 0);
   const sumaIndividual = elegidos.reduce((centavos, servicio) => centavos + Math.round(servicio.precio * 100), 0) / 100;
 
   // Aplica el cambio de imagen después de guardar los datos. Si falla, los datos ya quedaron guardados.
@@ -205,6 +208,16 @@ export function PaqueteFormModal({ abierto, paquete, onCerrar }: PaqueteFormModa
           {...register('precio')}
         />
         <ResumenAhorro cantidad={elegidos.length} sumaIndividual={sumaIndividual} precioPaquete={leerPrecio(precio)} />
+        <Input
+          etiqueta="Duración (minutos, opcional)"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder={String(duracionSumada)}
+          className="tabular-nums"
+          error={errors.duracionMinutos?.message}
+          ayuda={`Si lo dejas vacío, se usa la suma de sus servicios: ${duracionSumada} minutos.`}
+          {...register('duracionMinutos')}
+        />
 
         <Textarea
           etiqueta="Descripción (opcional)"

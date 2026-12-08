@@ -17,6 +17,8 @@ export interface ItemPublico {
   descripcion: string | null;
   precio: number;
   imagenUrl: string | null;
+  // Tiempo de agenda (para calcular horas libres).
+  duracionMinutos: number;
   promocion: PromocionDeItem | null;
 }
 

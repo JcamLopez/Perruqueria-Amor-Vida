@@ -46,7 +46,6 @@ const solicitud = (cambios: Record<string, unknown> = {}) => ({
   tamano: 'PEQUENO',
   servicioIds: [ids.bano, ids.unas],
   fechaSolicitada: enDias(1),
-  franja: 'MANANA',
   ...cambios,
 });
 
@@ -71,11 +70,12 @@ describe('solicitud pública', () => {
       codigo: expect.stringMatching(/^CIT-[A-Z2-9]{6}$/),
       estado: 'PENDIENTE',
       fechaSolicitada: enDias(1),
-      franja: 'MANANA',
+      trabajador: null,
       nombreMascota: 'Lulú',
       servicios: ['Baño', 'Corte de uñas'],
       paquete: null,
       estimado: 24000 + 15000,
+      duracionMinutos: null,
     });
     const guardada = await prisma.cita.findFirstOrThrow({ include: { servicios: true } });
     expect(guardada).toMatchObject({ telefono: '3001234567', documentoCliente: '1020304050', estado: 'PENDIENTE' });
@@ -97,6 +97,7 @@ describe('solicitud pública', () => {
     ['un documento inválido', { documentoCliente: 'abc' }],
     ['una especie desconocida', { especie: 'CONEJO' }],
     ['campos no previstos', { propietarioId: 1 }],
+    ['una franja, que ya no se usa', { franja: 'TARDE' }],
   ])('rechaza %s', async (_caso, cambios) => {
     expect((await solicitar(cambios)).status).toBe(400);
     expect(await prisma.cita.count()).toBe(0);
@@ -108,13 +109,26 @@ describe('solicitud pública', () => {
     expect(await prisma.cita.count()).toBe(0);
   });
 
-  it('rechaza la franja de hoy que ya pasó', async () => {
+  it('para hoy respeta la hora límite de reservas configurada', async () => {
     // 14:00 en Bogotá (UTC-5).
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-10T19:00:00Z'));
     const hoy = '2026-12-10';
-    expect((await solicitar({ fechaSolicitada: hoy, franja: 'MANANA' })).status).toBe(400);
-    expect((await solicitar({ fechaSolicitada: hoy, franja: 'TARDE' })).status).toBe(201);
+    // Sin hora límite se puede reservar para hoy a cualquier hora.
+    expect((await solicitar({ fechaSolicitada: hoy })).status).toBe(201);
+
+    const negocio = await prisma.configuracionNegocio.create({
+      data: { nombreComercial: 'Amor y Vida', horaLimiteReservaHoy: '13:59' },
+    });
+    const tarde = await solicitar({ fechaSolicitada: hoy });
+    expect(tarde.status).toBe(400);
+    expect(tarde.body.detalles[0]).toMatchObject({ campo: 'fechaSolicitada' });
+    expect(tarde.body.detalles[0].mensaje).toContain('13:59');
+    // Los días siguientes no se ven afectados.
+    expect((await solicitar({ fechaSolicitada: '2026-12-11' })).status).toBe(201);
+
+    await prisma.configuracionNegocio.update({ where: { id: negocio.id }, data: { horaLimiteReservaHoy: '14:30' } });
+    expect((await solicitar({ fechaSolicitada: hoy })).status).toBe(201);
   });
 
   it('el honeypot responde igual pero no guarda nada', async () => {
@@ -139,7 +153,17 @@ describe('solicitud pública', () => {
     await crearCita({ nombreCliente: 'Otra persona' });
     const respuesta = await solicitar({ documentoCliente: '1020304050' });
     expect(Object.keys(respuesta.body).sort()).toEqual(
-      ['codigo', 'estado', 'estimado', 'fechaSolicitada', 'franja', 'nombreMascota', 'paquete', 'servicios'].sort(),
+      [
+        'codigo',
+        'duracionMinutos',
+        'estado',
+        'estimado',
+        'fechaSolicitada',
+        'nombreMascota',
+        'paquete',
+        'servicios',
+        'trabajador',
+      ].sort(),
     );
     expect(JSON.stringify(respuesta.body)).not.toMatch(/Laura|3001234567|Otra persona|Calle/);
     // No existe un listado público de citas.
@@ -169,7 +193,7 @@ describe('gestión en el panel', () => {
     const porFecha = await request(app).get('/api/citas').query({ hasta: enDias(1) }).set('Cookie', recepcion);
     expect(porFecha.body.total).toBe(1);
     const resumen = await request(app).get('/api/citas/resumen').set('Cookie', recepcion);
-    expect(resumen.body).toMatchObject({ pendientes: 2, proximas: 2 });
+    expect(resumen.body).toMatchObject({ pendientes: 2, proximas: 2, horaLimiteEntregaMascota: null });
   });
 
   it('aplica las transiciones válidas y registra quién gestionó', async () => {
@@ -179,13 +203,13 @@ describe('gestión en el panel', () => {
       request(app).patch(`/api/citas/${id}`).set('Cookie', cookie).send(cuerpo);
 
     expect((await accion({ accion: 'ATENDER' })).status).toBe(409);
-    const confirmada = await accion({ accion: 'CONFIRMAR', horaConfirmada: '09:30', notasInternas: 'Llamó' });
-    expect(confirmada.body).toMatchObject({ estado: 'CONFIRMADA', horaConfirmada: '09:30', notasInternas: 'Llamó' });
+    const confirmada = await accion({ accion: 'CONFIRMAR', notasInternas: 'Llamó' });
+    expect(confirmada.body).toMatchObject({ estado: 'CONFIRMADA', notasInternas: 'Llamó' });
     expect(confirmada.body.gestionadoPor.nombreCompleto).toBeTruthy();
 
-    const reprogramada = await accion({ accion: 'REPROGRAMAR', fechaSolicitada: enDias(4), franja: 'TARDE' });
-    expect(reprogramada.body).toMatchObject({ estado: 'CONFIRMADA', fechaSolicitada: enDias(4), franja: 'TARDE' });
-    expect((await accion({ accion: 'REPROGRAMAR', fechaSolicitada: enDias(-2), franja: 'TARDE' })).status).toBe(400);
+    // Reprogramar y reasignar ya no existen.
+    expect((await accion({ accion: 'REPROGRAMAR', fechaSolicitada: enDias(4) })).status).toBe(400);
+    expect((await accion({ accion: 'ASIGNAR', trabajadorId: null })).status).toBe(400);
 
     expect((await accion({ accion: 'ATENDER' })).body.estado).toBe('ATENDIDA');
     expect((await accion({ accion: 'CANCELAR' })).status).toBe(409);
@@ -198,6 +222,27 @@ describe('gestión en el panel', () => {
     await request(app).patch(`/api/citas/${id}`).set('Cookie', cookie).send({ accion: 'CANCELAR' });
     const intento = await request(app).patch(`/api/citas/${id}`).set('Cookie', cookie).send({ accion: 'CONFIRMAR' });
     expect(intento.status).toBe(409);
+  });
+});
+
+describe('horas límite del negocio', () => {
+  it('se validan, se guardan o vacían, y la de entrega no sale en público', async () => {
+    const admin = await sesionCitas('admin@prueba.test', ['configuracion.gestionar']);
+    const guardar = (datos: Record<string, unknown>) =>
+      request(app).put('/api/negocio').set('Cookie', admin).send({ nombreComercial: 'Amor y Vida', ...datos });
+
+    expect((await guardar({ horaLimiteReservaHoy: '25:00' })).status).toBe(400);
+    const guardada = await guardar({ horaLimiteReservaHoy: '15:00', horaLimiteEntregaMascota: '10:30' });
+    expect(guardada.body).toMatchObject({ horaLimiteReservaHoy: '15:00', horaLimiteEntregaMascota: '10:30' });
+
+    const publico = await request(app).get('/api/publico/catalogo');
+    expect(publico.body.negocio.horaLimiteReservaHoy).toBe('15:00');
+    expect(publico.body.negocio).not.toHaveProperty('horaLimiteEntregaMascota');
+    const resumen = await request(app).get('/api/citas/resumen').set('Cookie', admin);
+    expect(resumen.body.horaLimiteEntregaMascota).toBe('10:30');
+
+    const vacia = await guardar({ horaLimiteReservaHoy: '', horaLimiteEntregaMascota: null });
+    expect(vacia.body).toMatchObject({ horaLimiteReservaHoy: null, horaLimiteEntregaMascota: null });
   });
 });
 

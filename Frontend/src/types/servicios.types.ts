@@ -5,6 +5,8 @@ export interface Servicio {
   precio: number;
   // URL pública de la imagen (/uploads/catalogo/...) o null si no tiene.
   imagenUrl: string | null;
+  // Tiempo que ocupa en la agenda de un trabajador.
+  duracionMinutos: number;
   visiblePublico: boolean;
   activo: boolean;
 }
@@ -26,6 +28,7 @@ export interface ServicioPayload {
   nombre: string;
   descripcion: string | null;
   precio: number;
+  duracionMinutos: number;
   activo: boolean;
   visiblePublico: boolean;
 }

@@ -11,7 +11,7 @@ import type { SeleccionAgendar } from '../utils/citas';
 import { enlaceWhatsapp } from '../utils/whatsapp';
 
 const DESCRIPCION =
-  'Agenda en línea el baño o la peluquería de tu perro o gato: elige el servicio y el día, y confirmamos la hora por WhatsApp.';
+  'Agenda en línea el baño o la peluquería de tu perro o gato: elige el servicio y el día, y te confirmamos por WhatsApp.';
 
 function leerSeleccion(parametros: URLSearchParams): SeleccionAgendar | null {
   const paquete = Number(parametros.get('paquete'));
@@ -82,7 +82,7 @@ export function PaginaAgendar() {
           </p>
           <h1 className="text-3xl leading-tight font-extrabold text-texto sm:text-4xl">Agenda tu cita</h1>
           <p className="text-base text-texto-suave">
-            Elige el servicio y el día. Te escribimos por WhatsApp para confirmar la hora.
+            Envía tu solicitud con el servicio y el día. Te confirmamos por WhatsApp.
           </p>
         </div>
 
@@ -112,6 +112,7 @@ export function PaginaAgendar() {
               servicios={catalogo.servicios}
               paquetes={catalogo.paquetes}
               whatsapp={numero}
+              horaLimiteHoy={negocio?.horaLimiteReservaHoy ?? null}
               seleccion={leerSeleccion(parametros)}
             />
           )}

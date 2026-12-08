@@ -1,11 +1,10 @@
 import { z } from 'zod';
-import { CIERRE_FRANJA, DIAS_MAXIMOS_ANTICIPACION, horaDeNegocio } from '../utils/citas.js';
+import { DIAS_MAXIMOS_ANTICIPACION } from '../utils/citas.js';
 import { diaDeNegocio } from '../utils/promociones.js';
 import { busquedaQuerySchema, errorObjetoEstricto, paginacionQuerySchema } from './comunes.schema.js';
 import { documentoSchema, normalizarTelefono } from './propietarios.schema.js';
 
 export const ESTADOS_CITA = ['PENDIENTE', 'CONFIRMADA', 'ATENDIDA', 'CANCELADA'] as const;
-const FRANJAS = ['MANANA', 'TARDE'] as const;
 
 const texto = (nombre: string, minimo: number, maximo: number) =>
   z
@@ -24,23 +23,12 @@ const textoOpcional = (nombre: string, maximo: number) =>
 
 const idSchema = (mensaje: string) => z.number({ error: mensaje }).int({ error: mensaje }).positive({ error: mensaje });
 
-const franjaSchema = z.enum(FRANJAS, { error: 'La franja debe ser MANANA o TARDE' });
-
-const horaSchema = z
-  .string({ error: 'La hora debe ser texto' })
-  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, { error: 'La hora debe tener formato HH:mm' })
-  .nullish()
-  .transform((valor) => valor ?? null);
-
 const notasSchema = textoOpcional('Las notas internas', 1000);
 
 const fechaSchema = z.iso.date({ error: 'La fecha debe tener formato AAAA-MM-DD' });
 
-// Desde hoy (hora de Colombia) y hasta el máximo de anticipación; la franja de hoy no puede haber pasado.
-function validarFechaYFranja(
-  datos: { fechaSolicitada: string; franja: (typeof FRANJAS)[number] },
-  contexto: z.RefinementCtx,
-): void {
+// Desde hoy (hora de Colombia) y hasta el máximo de anticipación.
+function validarFecha(datos: { fechaSolicitada: string }, contexto: z.RefinementCtx): void {
   const hoy = diaDeNegocio();
   const limite = diaDeNegocio(new Date(Date.now() + DIAS_MAXIMOS_ANTICIPACION * 86_400_000));
   if (datos.fechaSolicitada < hoy) {
@@ -51,8 +39,6 @@ function validarFechaYFranja(
       path: ['fechaSolicitada'],
       message: `Puedes agendar con máximo ${DIAS_MAXIMOS_ANTICIPACION} días de anticipación`,
     });
-  } else if (datos.fechaSolicitada === hoy && horaDeNegocio() >= CIERRE_FRANJA[datos.franja]) {
-    contexto.addIssue({ code: 'custom', path: ['franja'], message: 'Esa franja de hoy ya pasó. Elige otra o un día posterior' });
   }
 }
 
@@ -76,7 +62,8 @@ export const crearCitaPublicaSchema = z
         .default([]),
       paqueteId: idSchema('El paquete no es válido').nullish().transform((valor) => valor ?? null),
       fechaSolicitada: fechaSchema,
-      franja: franjaSchema,
+      // null u omitido = cualquier profesional disponible.
+      trabajadorId: idSchema('El profesional no es válido').nullish().transform((valor) => valor ?? null),
       // Trampa para bots: el formulario la oculta; una persona nunca la llena.
       sitioWeb: z.string().max(200).optional(),
     },
@@ -91,33 +78,18 @@ export const crearCitaPublicaSchema = z
         message: 'Elige uno o varios servicios, o un paquete (no ambos)',
       });
     }
-    validarFechaYFranja(datos, contexto);
+    validarFecha(datos, contexto);
   });
 
 export const accionCitaSchema = z.discriminatedUnion(
   'accion',
   [
-    z.strictObject(
-      { accion: z.literal('CONFIRMAR'), horaConfirmada: horaSchema, notasInternas: notasSchema.optional() },
-      { error: errorObjetoEstricto },
-    ),
-    z
-      .strictObject(
-        {
-          accion: z.literal('REPROGRAMAR'),
-          fechaSolicitada: fechaSchema,
-          franja: franjaSchema,
-          horaConfirmada: horaSchema,
-          notasInternas: notasSchema.optional(),
-        },
-        { error: errorObjetoEstricto },
-      )
-      .superRefine(validarFechaYFranja),
+    z.strictObject({ accion: z.literal('CONFIRMAR'), notasInternas: notasSchema.optional() }, { error: errorObjetoEstricto }),
     z.strictObject({ accion: z.literal('CANCELAR'), notasInternas: notasSchema.optional() }, { error: errorObjetoEstricto }),
     z.strictObject({ accion: z.literal('ATENDER'), notasInternas: notasSchema.optional() }, { error: errorObjetoEstricto }),
     z.strictObject({ accion: z.literal('NOTAS'), notasInternas: notasSchema }, { error: errorObjetoEstricto }),
   ],
-  { error: 'La acción debe ser CONFIRMAR, REPROGRAMAR, CANCELAR, ATENDER o NOTAS' },
+  { error: 'La acción debe ser CONFIRMAR, CANCELAR, ATENDER o NOTAS' },
 );
 
 export const listarCitasQuerySchema = paginacionQuerySchema
@@ -127,11 +99,24 @@ export const listarCitasQuerySchema = paginacionQuerySchema
     desde: fechaSchema.optional(),
     hasta: fechaSchema.optional(),
     direccion: z.enum(['asc', 'desc'], { error: 'La dirección debe ser asc o desc' }).default('asc'),
+    trabajadorId: z.coerce
+      .number({ error: 'El trabajador no es válido' })
+      .int({ error: 'El trabajador no es válido' })
+      .positive({ error: 'El trabajador no es válido' })
+      .optional(),
+    // Solo las citas asignadas a quien consulta.
+    mias: z.enum(['true', 'false'], { error: 'mias debe ser true o false' }).optional().transform((valor) => valor === 'true'),
   })
   .refine((consulta) => !consulta.desde || !consulta.hasta || consulta.desde <= consulta.hasta, {
     path: ['hasta'],
     error: 'La fecha final no puede ser anterior a la inicial',
   });
+
+// Horas libres de la página pública.
+export const miDiaSchema = z.strictObject(
+  { cerrado: z.boolean({ error: 'Indica si cierras o inicias el día' }) },
+  { error: errorObjetoEstricto },
+);
 
 export type CrearCitaPublicaInput = z.infer<typeof crearCitaPublicaSchema>;
 export type AccionCitaInput = z.infer<typeof accionCitaSchema>;

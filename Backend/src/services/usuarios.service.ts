@@ -16,7 +16,7 @@ async function obtenerUsuarioEntidad(id: number): Promise<UsuarioConRol> {
   return usuario;
 }
 
-async function obtenerRolAsignable(rolId: number) {
+export async function obtenerRolAsignable(rolId: number) {
   const rol = await prisma.rol.findUnique({ where: { id: rolId } });
   if (!rol) {
     throw new ValidationError('Los datos enviados no son válidos', [
@@ -45,7 +45,7 @@ async function obtenerContextoActor(actor: UsuarioSesion) {
 
 // Anti-escalada: nadie puede asignar ni gestionar un rol que supere sus propios permisos.
 // Un rol de sistema solo lo maneja quien también tiene un rol de sistema.
-async function validarRolNoExcedeActor(
+export async function validarRolNoExcedeActor(
   rol: RolComparable,
   actor: UsuarioSesion,
   accion: 'asignar' | 'gestionar',
@@ -76,7 +76,7 @@ async function validarRolNoExcedeActor(
 
 // Impide dejar el sistema sin administradores activos.
 // Un administrador activo es un usuario activo cuyo rol tiene es_sistema = true.
-async function validarQuedaAdministrador(
+export async function validarQuedaAdministrador(
   actual: UsuarioConRol,
   estadoFinal: { activo: boolean; esAdministrador: boolean },
 ): Promise<void> {

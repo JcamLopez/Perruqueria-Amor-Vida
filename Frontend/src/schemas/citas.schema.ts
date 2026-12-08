@@ -12,7 +12,8 @@ export const solicitudCitaSchema = z
       .string()
       .min(1, { error: 'Elige la fecha' })
       .refine((dia) => dia >= diaNegocio(), { error: 'Elige hoy o una fecha posterior' }),
-    franja: z.enum(['MANANA', 'TARDE'], { error: 'Elige la franja' }),
+    // '' = cualquier profesional disponible.
+    trabajadorId: z.string(),
     nombreMascota: z
       .string()
       .trim()
@@ -41,8 +42,18 @@ export const solicitudCitaSchema = z
     }
   })
   .transform(
-    ({ modo, servicioIds, paqueteId, documentoCliente, observaciones, sitioWeb, ...datos }): SolicitudCitaPayload => ({
+    ({
+      modo,
+      servicioIds,
+      paqueteId,
+      documentoCliente,
+      observaciones,
+      sitioWeb,
+      trabajadorId,
+      ...datos
+    }): SolicitudCitaPayload => ({
       ...datos,
+      trabajadorId: trabajadorId ? Number(trabajadorId) : null,
       servicioIds: modo === 'SERVICIOS' ? servicioIds : [],
       paqueteId: modo === 'PAQUETE' ? Number(paqueteId) : null,
       documentoCliente: documentoCliente || null,

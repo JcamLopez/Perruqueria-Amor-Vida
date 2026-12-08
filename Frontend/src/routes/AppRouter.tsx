@@ -32,6 +32,9 @@ const PropietariosPage = lazy(() => import('../pages/panel/PropietariosPage').th
 const RolesPage = lazy(() => import('../pages/panel/RolesPage').then((m) => ({ default: m.RolesPage })));
 const ServiciosPage = lazy(() => import('../pages/panel/ServiciosPage').then((m) => ({ default: m.ServiciosPage })));
 const UsuariosPage = lazy(() => import('../pages/panel/UsuariosPage').then((m) => ({ default: m.UsuariosPage })));
+const TrabajadoresPage = lazy(() =>
+  import('../pages/panel/TrabajadoresPage').then((m) => ({ default: m.TrabajadoresPage })),
+);
 const VentaDetallePage = lazy(() => import('../pages/panel/VentaDetallePage').then((m) => ({ default: m.VentaDetallePage })));
 const VentaNuevaPage = lazy(() => import('../pages/panel/VentaNuevaPage').then((m) => ({ default: m.VentaNuevaPage })));
 const VentasPage = lazy(() => import('../pages/panel/VentasPage').then((m) => ({ default: m.VentasPage })));
@@ -101,6 +104,14 @@ const router = createBrowserRouter([
         element: (
           <ProtectedRoute permiso={PERMISOS.usuariosGestionar}>
             <UsuariosPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'trabajadores',
+        element: (
+          <ProtectedRoute permiso={PERMISOS.usuariosGestionar}>
+            <TrabajadoresPage />
           </ProtectedRoute>
         ),
       },

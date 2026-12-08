@@ -32,6 +32,14 @@ export const precioCatalogoSchema = z
   .max(PRECIO_MAXIMO, { error: 'El precio supera el máximo permitido' })
   .refine(tieneMaximoDosDecimales, { error: 'El precio admite máximo 2 decimales' });
 
+// Tiempo que ocupa en la agenda: de 15 minutos a 8 horas, en pasos de 5.
+export const duracionMinutosSchema = z
+  .number({ error: 'La duración debe ser un número de minutos' })
+  .int({ error: 'La duración debe ser un número entero de minutos' })
+  .min(15, { error: 'La duración mínima es de 15 minutos' })
+  .max(480, { error: 'La duración máxima es de 8 horas' })
+  .multipleOf(5, { error: 'La duración debe ir en pasos de 5 minutos' });
+
 export const activoSchema = z.boolean({ error: 'El campo activo debe ser verdadero o falso' });
 export const visiblePublicoSchema = z.boolean({ error: 'El campo visiblePublico debe ser verdadero o falso' });
 

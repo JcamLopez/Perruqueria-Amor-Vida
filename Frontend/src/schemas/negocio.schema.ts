@@ -43,6 +43,9 @@ export const negocioSchema = z
     instagramUrl: enlaceRed('instagram'),
     facebookUrl: enlaceRed('facebook'),
     tiktokUrl: enlaceRed('tiktok'),
+    // El campo de hora del navegador entrega "HH:mm" o vacío.
+    horaLimiteReservaHoy: z.string(),
+    horaLimiteEntregaMascota: z.string(),
   })
   .transform(
     (datos): NegocioPayload => ({
@@ -58,6 +61,8 @@ export const negocioSchema = z
       instagramUrl: datos.instagramUrl || null,
       facebookUrl: datos.facebookUrl || null,
       tiktokUrl: datos.tiktokUrl || null,
+      horaLimiteReservaHoy: datos.horaLimiteReservaHoy || null,
+      horaLimiteEntregaMascota: datos.horaLimiteEntregaMascota || null,
     }),
   );
 

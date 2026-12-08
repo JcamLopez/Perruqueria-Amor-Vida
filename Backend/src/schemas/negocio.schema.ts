@@ -26,6 +26,11 @@ function enlaceRed(red: RedSocial) {
   });
 }
 
+// Hora opcional "HH:mm"; vacío o ausente se guarda como null.
+const horaOpcional = textoOpcional('La hora', 5).refine((valor) => valor === null || /^([01]\d|2[0-3]):[0-5]\d$/.test(valor), {
+  error: 'La hora debe tener formato HH:mm',
+});
+
 export const actualizarNegocioSchema = z.strictObject(
   {
     nombreComercial: z
@@ -54,6 +59,8 @@ export const actualizarNegocioSchema = z.strictObject(
     instagramUrl: enlaceRed('instagram'),
     facebookUrl: enlaceRed('facebook'),
     tiktokUrl: enlaceRed('tiktok'),
+    horaLimiteReservaHoy: horaOpcional,
+    horaLimiteEntregaMascota: horaOpcional,
   },
   { error: errorObjetoEstricto },
 );
