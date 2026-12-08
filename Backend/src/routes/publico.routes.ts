@@ -1,7 +1,9 @@
 import { Router } from 'express';
+import { crearPublica } from '../controllers/citas.controller.js';
 import { catalogo, consultarFidelizacion } from '../controllers/publico.controller.js';
-import { limitarConsultaPublica } from '../middlewares/rate-limit.middleware.js';
+import { limitarCitasPublicas, limitarConsultaPublica } from '../middlewares/rate-limit.middleware.js';
 import { validarEntrada } from '../middlewares/validate.middleware.js';
+import { crearCitaPublicaSchema } from '../schemas/citas.schema.js';
 import { consultarFidelizacionSchema } from '../schemas/publico.schema.js';
 
 // Rutas sin autenticación: solo exponen información pensada para el público.
@@ -16,3 +18,5 @@ publicoRouter.post(
   validarEntrada({ body: consultarFidelizacionSchema }),
   consultarFidelizacion,
 );
+// Solo escritura: crea la solicitud y devuelve su resumen. El límite cuenta también los intentos inválidos.
+publicoRouter.post('/citas', limitarCitasPublicas, validarEntrada({ body: crearCitaPublicaSchema }), crearPublica);

@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
-import { Gift, Heart, MessageCircle, ShieldCheck, Sparkles } from 'lucide-react';
+import { CalendarPlus, Gift, Heart, ShieldCheck, Sparkles } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import type { CatalogoPublico } from '../../types/publico.types';
 import { cn } from '../../utils/cn';
 import { CifrasClave } from './CifrasClave';
@@ -11,66 +12,29 @@ interface PortadaPublicaProps {
   ciudad: string | null;
   descripcion: string | null;
   catalogo: CatalogoPublico | undefined;
-  whatsapp: string | null;
+  // Hay servicios o paquetes para agendar en línea.
+  agendar: boolean;
 }
 
-interface FotoMosaico {
-  src: string;
-  alt: string;
-}
-
-// Hasta tres fotos reales del catálogo para el mosaico de la portada.
-function fotosDelCatalogo(catalogo: CatalogoPublico | undefined): FotoMosaico[] {
-  if (!catalogo) return [];
-  return [
-    ...catalogo.servicios.map((item) => ({ item, alt: `Servicio de ${item.nombre} para mascotas` })),
-    ...catalogo.paquetes.map((item) => ({ item, alt: `Paquete ${item.nombre} para mascotas` })),
-    ...catalogo.productos.map((item) => ({ item, alt: `${item.nombre}, producto para mascotas` })),
-  ]
-    .filter(({ item }) => item.imagenUrl)
-    .slice(0, 3)
-    .map(({ item, alt }) => ({ src: item.imagenUrl ?? '', alt }));
-}
-
-// El logo siempre sobre superficie blanca, con la firma visual.
-function TarjetaLogo({ nombre }: { nombre: string }) {
+// El logo siempre sobre superficie blanca, con la firma visual y los datos rápidos del negocio.
+function TarjetaLogo({ nombre, lugar }: { nombre: string; lugar: string | null }) {
+  const datos = [lugar, 'Perros y gatos', 'Agenda en línea'].filter((dato): dato is string => Boolean(dato));
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col items-center gap-4 rounded-modal border border-borde bg-superficie p-6 shadow-suave sm:gap-6 sm:p-10 lg:max-w-none">
+    <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-5 rounded-modal border border-borde bg-superficie p-5 shadow-suave sm:gap-8 sm:p-8 lg:max-w-none lg:py-14">
       <LogoParticulas alt={`${nombre}, estética para perros y gatos`} />
       <span aria-hidden className="costura w-32" />
-      <p className="text-center text-sm font-semibold text-balance text-marca-700">
+      <p className="text-center text-base font-semibold text-balance text-marca-700">
         <Heart aria-hidden className="mr-2 inline size-4 align-text-bottom fill-acento-500 text-acento-500" />
         Baño, peluquería y mimos para tu mascota
       </p>
-    </div>
-  );
-}
-
-function Mosaico({ fotos }: { fotos: FotoMosaico[] }) {
-  return (
-    <div
-      className={cn(
-        'grid w-full gap-3 sm:gap-4',
-        fotos.length === 1 ? 'grid-cols-1' : 'grid-cols-2',
-        fotos.length === 3 && 'grid-rows-2',
-      )}
-    >
-      {fotos.map((foto, indice) => (
-        <div
-          key={foto.src}
-          className={cn(
-            'group overflow-hidden rounded-tarjeta border-4 border-superficie bg-marca-50 shadow-suave',
-            fotos.length === 3 && indice === 0 ? 'row-span-2' : 'aspect-[4/3]',
-          )}
-        >
-          <img
-            src={foto.src}
-            alt={foto.alt}
-            decoding="async"
-            className="size-full object-cover transition duration-500 motion-safe:group-hover:scale-105"
-          />
-        </div>
-      ))}
+      <ul className="flex w-full flex-wrap justify-center gap-x-2 gap-y-1 border-t border-borde pt-4 text-xs text-texto-suave sm:gap-x-3 sm:text-sm">
+        {datos.map((dato, indice) => (
+          <li key={dato} className="flex items-center gap-2 whitespace-nowrap sm:gap-3">
+            {indice > 0 && <span aria-hidden className="size-1 rounded-full bg-acento-500" />}
+            {dato}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -80,7 +44,7 @@ const TITULAR = [
   ...'perros y gatos'.split(' ').map((texto) => ({ texto, marca: true })),
 ];
 
-export function PortadaPublica({ nombre, ciudad, descripcion, catalogo, whatsapp }: PortadaPublicaProps) {
+export function PortadaPublica({ nombre, ciudad, descripcion, catalogo, agendar }: PortadaPublicaProps) {
   const hayPremios = (catalogo?.campanas.length ?? 0) > 0;
   const confianza = [
     { icono: Heart, texto: 'Atención con amor' },
@@ -88,18 +52,15 @@ export function PortadaPublica({ nombre, ciudad, descripcion, catalogo, whatsapp
     ...(hayPremios ? [{ icono: Gift, texto: 'Programa de premios' }] : []),
   ];
 
-  const fotos = fotosDelCatalogo(catalogo);
+  const lugar = catalogo?.negocio.barrio || ciudad;
 
   return (
     <>
-    <section className="bg-crema">
-      <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-x-14 lg:gap-y-6 lg:py-24">
-        <div
-          className={cn(
-            'flex min-w-0 flex-col items-start gap-6 lg:col-start-1 lg:row-start-1',
-            fotos.length > 0 && 'lg:row-span-2',
-          )}
-        >
+    <section className="relative bg-crema">
+      {/* En celular la barra superior ya tiene WhatsApp: el flotante espera a que pase la portada. */}
+      <span aria-hidden data-whatsapp-visible className="pointer-events-none absolute inset-0 sm:hidden" />
+      <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-x-14 lg:py-24">
+        <div className="flex min-w-0 flex-col items-start gap-6">
           <p className="inline-flex items-center gap-2 rounded-full border border-marca-100 bg-superficie px-4 py-1.5 text-sm font-semibold text-marca-700">
             <Sparkles aria-hidden className="size-4" />
             {ciudad ? `Tu spa de mascotas en ${ciudad}` : 'Peluquería y spa para mascotas'}
@@ -118,18 +79,15 @@ export function PortadaPublica({ nombre, ciudad, descripcion, catalogo, whatsapp
           <p className="max-w-xl text-lg text-texto-suave">
             {descripcion ?? 'Baño, peluquería, estética y productos para tu mascota, con todo el cariño.'}
           </p>
-          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap">
-            {whatsapp && (
-              <a
-                href={whatsapp}
-                target="_blank"
-                rel="noreferrer"
-                data-whatsapp-visible
+          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+            {agendar && (
+              <Link
+                to="/agendar"
                 className="destello relative inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full whitespace-nowrap bg-marca-700 px-6 text-base font-semibold text-white shadow-lg shadow-marca-700/20 transition hover:bg-marca-800 motion-safe:hover:-translate-y-0.5"
               >
-                <MessageCircle aria-hidden className="size-5" />
-                Agendar por WhatsApp
-              </a>
+                <CalendarPlus aria-hidden className="size-5" />
+                Agendar cita
+              </Link>
             )}
             <a
               href="#premios"
@@ -151,14 +109,9 @@ export function PortadaPublica({ nombre, ciudad, descripcion, catalogo, whatsapp
           </ul>
         </div>
         {/* En móvil el logo va antes del titular para que se vea cómo se arma. */}
-        <div className="order-first min-w-0 lg:col-start-2 lg:row-start-1">
-          <TarjetaLogo nombre={nombre} />
+        <div className="order-first min-w-0 lg:order-none">
+          <TarjetaLogo nombre={nombre} lugar={lugar} />
         </div>
-        {fotos.length > 0 && (
-          <div className="min-w-0 lg:col-start-2 lg:row-start-2">
-            <Mosaico fotos={fotos} />
-          </div>
-        )}
       </div>
     </section>
     <CintaCinetica />

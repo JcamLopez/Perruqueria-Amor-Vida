@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import { filtrarNavegacion } from '../../config/navegacion';
 import { useAuth } from '../../hooks/useAuth';
+import { useResumenCitas } from '../../hooks/useCitas';
 import { cn } from '../../utils/cn';
 
 interface MenuNavegacionProps {
@@ -11,6 +12,7 @@ interface MenuNavegacionProps {
 export function MenuNavegacion({ onNavegar }: MenuNavegacionProps) {
   const { tienePermiso } = useAuth();
   const { disponibles, proximos } = filtrarNavegacion(tienePermiso);
+  const pendientes = useResumenCitas().data?.pendientes ?? 0;
 
   return (
     <nav aria-label="Módulos del panel" className="flex flex-col gap-6">
@@ -30,8 +32,24 @@ export function MenuNavegacion({ onNavegar }: MenuNavegacionProps) {
                 )
               }
             >
-              <item.icono aria-hidden className="size-[1.125rem] shrink-0" />
-              {item.etiqueta}
+              {({ isActive }) => (
+                <>
+                  <item.icono aria-hidden className="size-[1.125rem] shrink-0" />
+                  <span className="flex-1">{item.etiqueta}</span>
+                  {item.insignia === 'citasPendientes' && pendientes > 0 && (
+                    <span
+                      className={cn(
+                        'min-w-6 rounded-full px-1.5 text-center text-xs font-bold tabular-nums',
+                        isActive ? 'bg-white text-marca-700' : 'bg-acento-500 text-white',
+                      )}
+                    >
+                      <span className="sr-only">, </span>
+                      {pendientes > 99 ? '99+' : pendientes}
+                      <span className="sr-only"> pendientes</span>
+                    </span>
+                  )}
+                </>
+              )}
             </NavLink>
           </li>
         ))}

@@ -100,7 +100,7 @@ export interface OrdenPayload {
   items: ItemOrdenPayload[];
 }
 
-export type CrearOrdenPayload = OrdenPayload & { mascotaId: number };
+export type CrearOrdenPayload = OrdenPayload & { mascotaId: number; citaId?: number };
 
 export interface CotizarPayload {
   ordenId?: number;

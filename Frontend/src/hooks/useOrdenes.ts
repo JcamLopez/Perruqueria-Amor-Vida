@@ -18,7 +18,7 @@ import type {
   OrdenPayload,
   OrigenHistorial,
 } from '../types/ordenes.types';
-import { CLAVE_ORDENES } from './clavesConsulta';
+import { CLAVE_CITAS, CLAVE_ORDENES } from './clavesConsulta';
 
 export function useOrdenes(filtros: FiltrosOrdenes) {
   return useQuery({
@@ -91,7 +91,15 @@ function useInvalidarOrdenes() {
 
 export function useCrearOrden() {
   const invalidar = useInvalidarOrdenes();
-  return useMutation({ mutationFn: (datos: CrearOrdenPayload) => crearOrden(datos), onSettled: invalidar });
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (datos: CrearOrdenPayload) => crearOrden(datos),
+    onSettled: async (_orden, _error, datos) => {
+      // La cita de origen pasa a atendida.
+      if (datos.citaId !== undefined) await queryClient.invalidateQueries({ queryKey: CLAVE_CITAS });
+      return invalidar();
+    },
+  });
 }
 
 export function useActualizarOrden() {

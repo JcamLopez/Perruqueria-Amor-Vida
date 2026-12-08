@@ -1,5 +1,6 @@
 import {
   BadgePercent,
+  CalendarClock,
   ChartColumn,
   ClipboardList,
   Contact,
@@ -28,6 +29,8 @@ export interface ItemNavegacion {
   permisos: ClavePermiso[];
   // false = módulo de una fase futura: se muestra deshabilitado como "Próximamente".
   disponible: boolean;
+  // Contador que se muestra junto a la etiqueta (p. ej. citas pendientes).
+  insignia?: 'citasPendientes';
 }
 
 export const NAVEGACION_PANEL: ItemNavegacion[] = [
@@ -70,6 +73,15 @@ export const NAVEGACION_PANEL: ItemNavegacion[] = [
     icono: PawPrint,
     permisos: [PERMISOS.mascotasGestionar],
     disponible: true,
+  },
+  {
+    etiqueta: 'Citas',
+    descripcion: 'Solicitudes de la página pública',
+    ruta: '/panel/citas',
+    icono: CalendarClock,
+    permisos: [PERMISOS.citasGestionar],
+    disponible: true,
+    insignia: 'citasPendientes',
   },
   {
     etiqueta: 'Órdenes de servicio',

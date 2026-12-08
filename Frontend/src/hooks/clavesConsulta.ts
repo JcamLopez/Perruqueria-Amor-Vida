@@ -15,3 +15,4 @@ export const CLAVE_CATALOGO_PUBLICO = ['catalogo-publico'] as const;
 export const CLAVE_FOTOS = ['fotos-privadas'] as const;
 export const CLAVE_GALERIA = ['galeria'] as const;
 export const CLAVE_GANADORES = ['ganadores'] as const;
+export const CLAVE_CITAS = ['citas'] as const;

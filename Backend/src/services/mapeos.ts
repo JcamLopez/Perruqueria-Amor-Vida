@@ -760,3 +760,45 @@ export function mapearGanador(ganador: PublicacionGanador) {
     actualizadoEn: ganador.actualizadoEn,
   };
 }
+
+type CitaBase = Prisma.CitaGetPayload<{ include: { servicios: true } }>;
+export type CitaCompleta = CitaBase & { gestionadoPor: { id: number; nombreCompleto: string } | null };
+
+// Resumen que recibe el público al crear su solicitud: sin datos personales ni de gestión.
+export function mapearCitaCreada(cita: CitaBase) {
+  return {
+    codigo: cita.codigo,
+    estado: cita.estado,
+    fechaSolicitada: fechaADia(cita.fechaSolicitada),
+    franja: cita.franja,
+    nombreMascota: cita.nombreMascota,
+    servicios: cita.servicios.map((servicio) => servicio.nombre),
+    paquete: cita.paqueteNombre,
+    estimado: cita.estimado.toNumber(),
+  };
+}
+
+export function mapearCita(cita: CitaCompleta) {
+  return {
+    id: cita.id,
+    ...mapearCitaCreada(cita),
+    nombreCliente: cita.nombreCliente,
+    telefono: cita.telefono,
+    documentoCliente: cita.documentoCliente,
+    especie: cita.especie,
+    tamano: cita.tamano,
+    observaciones: cita.observaciones,
+    paqueteId: cita.paqueteId,
+    serviciosDetalle: cita.servicios.map((servicio) => ({
+      servicioId: servicio.servicioId,
+      nombre: servicio.nombre,
+      precio: servicio.precio.toNumber(),
+    })),
+    horaConfirmada: cita.horaConfirmada,
+    notasInternas: cita.notasInternas,
+    gestionadoPor: cita.gestionadoPor,
+    ordenServicioId: cita.ordenServicioId,
+    creadoEn: cita.creadoEn,
+    actualizadoEn: cita.actualizadoEn,
+  };
+}

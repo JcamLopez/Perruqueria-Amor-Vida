@@ -1,5 +1,6 @@
 import { Prisma, type EstadoOrden, type OrdenDetalle, type TipoItemOrden } from '@prisma/client';
 import { prisma } from '../config/prisma.js';
+import { vincularOrden } from './citas.service.js';
 import { ConflictoError, NotFoundError, ReglaNegocioError, ValidationError } from '../errors/index.js';
 import type {
   ActualizarOrdenInput,
@@ -313,15 +314,20 @@ export async function crearOrden(datos: CrearOrdenInput, usuarioId: number): Pro
   const fechaAtencion = datos.fechaAtencion ?? new Date();
   const lineas = await construirLineas(datos.items, { fechaAtencion, existentes: [], cambioFecha: false });
   // La escritura anidada guarda la orden y sus líneas en una sola transacción.
-  const orden = await prisma.ordenServicio.create({
-    data: {
-      mascotaId: datos.mascotaId,
-      usuarioId,
-      fechaAtencion,
-      observaciones: datos.observaciones ?? null,
-      detalles: { create: lineas },
-    },
-    include: INCLUIR_ORDEN,
+  const { citaId } = datos;
+  const orden = await prisma.$transaction(async (tx) => {
+    const creada = await tx.ordenServicio.create({
+      data: {
+        mascotaId: datos.mascotaId,
+        usuarioId,
+        fechaAtencion,
+        observaciones: datos.observaciones ?? null,
+        detalles: { create: lineas },
+      },
+      include: INCLUIR_ORDEN,
+    });
+    if (citaId !== undefined) await vincularOrden(tx, citaId, creada.id, usuarioId);
+    return creada;
   });
   return mapearOrden(orden);
 }

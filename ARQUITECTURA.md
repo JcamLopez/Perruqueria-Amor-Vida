@@ -94,6 +94,7 @@ perruqueria-amor-y-vida/
     │   │   ├── configuracion/          # Datos públicos del negocio para vitrina y SEO local
     │   │   ├── galeria/                # CRUD de la galería pública (Antes/Después y videos)
     │   │   ├── ganadores/              # CRUD del Muro de Ganadores
+    │   │   ├── citas/                  # Gestión de solicitudes de cita (tarjetas, confirmar/reprogramar)
     │   │   └── publico/
     │   ├── hooks/                      # Custom hooks (useAuth, usePermiso, useDebounce, hooks de React Query por módulo)
     │   ├── layouts/                    # PublicLayout.tsx (navbar/footer vitrina) y PanelLayout.tsx (sidebar/menú móvil por permisos)
@@ -124,6 +125,7 @@ perruqueria-amor-y-vida/
 * **Públicos (sin JWT):**
   * `GET /api/publico/catalogo` — Servicios, paquetes, promociones vigentes, campañas, datos públicos del negocio (incluidas las redes sociales), productos con `visible_publico = true` y `activo = true`, y `galeria`: publicaciones activas, visibles y completas (Antes y Después solo con las dos fotos), en su `orden`, sin estados internos ni nombres de archivo. También `ganadores`: máximo 12 publicaciones activas y visibles del Muro de Ganadores, por `orden` y `fechaEntrega` descendente.
   * `POST /api/publico/fidelizacion/consultar` — Recibe `{ documento }`, aplica `rate-limit` (10 consultas cada 10 minutos por IP; detrás de un proxy hay que configurar `trust proxy`), retorna únicamente primer nombre y avance/faltante en campañas activas y visibles al público.
+  * `POST /api/publico/citas` — Solicitud de cita **solo de escritura**. Rate limit propio (5 solicitudes por hora por IP, cuenta también las inválidas) y campo trampa `sitioWeb` (si llega lleno responde 201 igual, sin guardar nada). Valida con Zod: nombre, WhatsApp (10 dígitos, misma normalización de propietarios), documento opcional (6–10 dígitos), mascota (`especie` PERRO/GATO, `tamano` PEQUENO/MEDIANO/GRANDE), observaciones, fecha entre hoy y hoy + 60 días (`America/Bogota`) y franja `MANANA | TARDE` (para hoy, Mañana se cierra a las 12:00 y Tarde a las 17:00). Uno o varios servicios **o** un paquete, activos y públicos. El estimado usa el mismo precio con promoción del catálogo público y se congela por servicio en `cita_servicios`. Responde solo `{ codigo, estado, fechaSolicitada, franja, nombreMascota, servicios, paquete, estimado }`; nunca consulta la tabla de propietarios ni expone otras citas.
   * `GET /sitemap.xml` — Sitemap dinámico con las rutas públicas indexables para Google.
 * **Datos del negocio (JWT + `configuracion.gestionar`):** `GET|PUT /api/negocio` (registro único de `configuracion_negocio`; WhatsApp en formato internacional; `instagramUrl`, `facebookUrl` y `tiktokUrl` opcionales, vacío = `null`, solo `https://` del dominio de cada red: `instagram.com`, `facebook.com`/`fb.com`, `tiktok.com`, validado en `Backend/src/utils/enlaces.ts`).
 * **Galería pública "Transformaciones y videos" (JWT + `configuracion.gestionar`, solo Administrador):** modelo `PublicacionGaleria` (`publicaciones_galeria`): `tipo` `ANTES_DESPUES | VIDEO` (inmutable), `titulo`, `descripcion`, `orden`, `visiblePublico`, `activo`, `imagenAntesRuta`, `imagenDespuesRuta`, `videoUrl` (solo enlace externo https de YouTube, YouTube Shorts, Instagram Reels o TikTok; nunca se suben videos) y `miniaturaRuta` (portada opcional para Instagram/TikTok). Sin relación con mascotas ni órdenes.
@@ -136,6 +138,12 @@ perruqueria-amor-y-vida/
   * El catálogo público excluye las publicaciones cuya `visibleHasta` ya pasó (antes de aplicar el máximo de 12); siguen en el panel con `expirado: true`.
   * La respuesta pública no incluye `campanaId`, estados, orden, `visibleHasta` ni fechas internas.
   * Panel: `/panel/ganadores`. El selector de campaña solo aparece si el usuario también puede consultar fidelización. Página pública: sección `#ganadores` debajo de `#premios`; se oculta si no hay publicaciones.
+* **Agendamiento de citas (JWT + `citas.gestionar`):** modelos `Cita` (`citas`, código único `CIT-XXXXXX` sin caracteres ambiguos) y `CitaServicio` (`cita_servicios`, nombre y precio congelados). Estados `PENDIENTE → CONFIRMADA | CANCELADA`, `CONFIRMADA → ATENDIDA | CANCELADA`; atendida y cancelada son finales. La migración crea el permiso y lo asigna a los roles que ya tenían `ordenes.gestionar`.
+  * `GET /api/citas` (paginado; filtros `estado`, `desde`, `hasta`, `busqueda` por nombre, WhatsApp, mascota o código; `direccion` asc/desc), `GET /api/citas/resumen` (`pendientes`, `hoy`, `proximas` en 7 días), `GET /api/citas/:id`.
+  * `PATCH /api/citas/:id` con `accion`: `CONFIRMAR` (hora opcional `HH:mm`), `REPROGRAMAR` (fecha, franja y hora; sin cambiar el estado; solo pendiente o confirmada), `CANCELAR`, `ATENDER` o `NOTAS`. Cada cambio registra `gestionadoPorId` y se escribe solo si el estado no cambió entretanto.
+  * `POST /api/ordenes` acepta `citaId` opcional: en la misma transacción vincula `ordenServicioId` y marca la cita `ATENDIDA` (solo si estaba pendiente o confirmada y sin orden).
+  * Panel: `/panel/citas` con insignia de pendientes en el menú (se refresca cada minuto), filtros por estado, búsqueda y fechas, y acciones Confirmar, Reprogramar, Cancelar, Marcar atendida, WhatsApp con mensaje precargado y Crear orden (`/panel/ordenes/nueva?cita=ID` precarga servicios o paquete y observaciones).
+  * Página pública: sección `#agendar` "Agenda tu cita" (fondo rosado, después de `#servicios`) en tres pasos; botón "Agendar" en el encabezado (WhatsApp queda como ícono), en la portada y en cada tarjeta de servicio o paquete (preselecciona el ítem). Al enviar muestra el código y un botón para mandar el resumen por WhatsApp.
 * **Autenticación:**
   * `POST /api/auth/login` — Valida credenciales (`bcrypt`), emite JWT (`jsonwebtoken`) y retorna perfil + lista de permisos del rol.
   * `GET /api/auth/me` — Verifica sesión actual y devuelve permisos actualizados.
@@ -178,4 +186,5 @@ perruqueria-amor-y-vida/
   * Transacciones de ventas y validación/descuento atómico de stock.
   * Motor de fidelización (cálculo de metas por `DIA`, `SEMANA`, `MES`, `ANIO`, `RANGO`, `HISTORICO` y bloqueo de doble redención).
   * Privacidad y `rate-limit` del endpoint público `/api/publico/fidelizacion/consultar`.
+  * Agendamiento público (`tests/citas.test.ts`): validaciones de fecha y franja, honeypot, rate limit, privacidad de la respuesta, permisos, transiciones y vínculo con la orden.
 * **Integración Continua (CI — Fase final o al subir a GitHub):** Workflow básico de GitHub Actions que ejecute `typecheck` (`tsc --noEmit`) en `Backend` y `Frontend` y las pruebas de `vitest` en cada `push`.

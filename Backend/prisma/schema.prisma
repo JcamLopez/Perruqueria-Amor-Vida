@@ -136,6 +136,7 @@ model Usuario {
 
   rol            Rol       @relation(fields: [rolId], references: [id])
   ordenes        OrdenServicio[]
+  citasGestionadas Cita[]
   ventas         Venta[]
   redenciones    RedencionFidelizacion[]
 
@@ -205,6 +206,7 @@ model Servicio {
   activo         Boolean           @default(true)
 
   paquetes       PaqueteServicio[]
+  citas          CitaServicio[]
 
   @@map("servicios")
 }
@@ -219,6 +221,7 @@ model Paquete {
   activo         Boolean           @default(true)
 
   servicios      PaqueteServicio[]
+  citas          Cita[]
 
   @@map("paquetes")
 }
@@ -305,6 +308,7 @@ model OrdenServicio {
   usuario       Usuario         @relation(fields: [usuarioId], references: [id])
   venta         Venta?          @relation(fields: [ventaId], references: [id])
   detalles      OrdenDetalle[]
+  cita          Cita?
 
   @@map("ordenes_servicio")
 }
@@ -506,4 +510,73 @@ model PublicacionGanador {
 
   @@index([orden])
   @@map("publicaciones_ganadores")
+}
+
+enum EstadoCita {
+  PENDIENTE
+  CONFIRMADA
+  ATENDIDA
+  CANCELADA
+}
+
+enum TamanoMascota {
+  PEQUENO
+  MEDIANO
+  GRANDE
+}
+
+enum FranjaCita {
+  MANANA
+  TARDE
+}
+
+// Solicitud de cita hecha desde la página pública. Los datos del cliente se escriben a mano:
+// nunca se cruzan con la tabla de propietarios desde el lado público.
+model Cita {
+  id               Int            @id @default(autoincrement())
+  codigo           String         @unique @db.VarChar(12)
+  nombreCliente    String         @map("nombre_cliente") @db.VarChar(120)
+  telefono         String         @db.VarChar(20)
+  documentoCliente String?        @map("documento_cliente") @db.VarChar(20)
+  nombreMascota    String         @map("nombre_mascota") @db.VarChar(60)
+  especie          Especie
+  tamano           TamanoMascota
+  observaciones    String?        @db.VarChar(500)
+  // Un paquete o uno o varios servicios (CitaServicio), nunca ambos.
+  paqueteId        Int?           @map("paquete_id")
+  paqueteNombre    String?        @map("paquete_nombre") @db.VarChar(120)
+  // Referencial: mismo precio (con promoción) que mostraba la página al solicitar.
+  estimado         Decimal        @db.Decimal(12, 2)
+  fechaSolicitada  DateTime       @map("fecha_solicitada") @db.Date
+  franja           FranjaCita
+  // HH:mm que fija recepción al confirmar; opcional.
+  horaConfirmada   String?        @map("hora_confirmada") @db.VarChar(5)
+  estado           EstadoCita     @default(PENDIENTE)
+  notasInternas    String?        @map("notas_internas") @db.VarChar(1000)
+  gestionadoPorId  Int?           @map("gestionado_por_id")
+  ordenServicioId  Int?           @unique @map("orden_servicio_id")
+  creadoEn         DateTime       @default(now()) @map("creado_en")
+  actualizadoEn    DateTime       @updatedAt @map("actualizado_en")
+
+  paquete          Paquete?       @relation(fields: [paqueteId], references: [id], onDelete: SetNull)
+  gestionadoPor    Usuario?       @relation(fields: [gestionadoPorId], references: [id], onDelete: SetNull)
+  ordenServicio    OrdenServicio? @relation(fields: [ordenServicioId], references: [id], onDelete: SetNull)
+  servicios        CitaServicio[]
+
+  @@index([estado, fechaSolicitada])
+  @@map("citas")
+}
+
+// Servicio elegido con su nombre y precio estimado congelados al solicitar.
+model CitaServicio {
+  id         Int      @id @default(autoincrement())
+  citaId     Int      @map("cita_id")
+  servicioId Int?     @map("servicio_id")
+  nombre     String   @db.VarChar(120)
+  precio     Decimal  @db.Decimal(12, 2)
+
+  cita       Cita     @relation(fields: [citaId], references: [id], onDelete: Cascade)
+  servicio   Servicio? @relation(fields: [servicioId], references: [id], onDelete: SetNull)
+
+  @@map("cita_servicios")
 }

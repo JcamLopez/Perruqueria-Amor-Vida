@@ -9,10 +9,12 @@ const DESCRIPCION_POR_DEFECTO =
 interface MetaPublicaProps {
   negocio: Negocio | undefined;
   servicios: ItemPublico[];
+  // Para vistas distintas de la portada: título propio (antecede al nombre), descripción y ruta canónica.
+  pagina?: { titulo: string; descripcion: string; ruta: string };
 }
 
 // Metadatos y datos estructurados de la vista pública. React 19 eleva <title>, <meta> y <link> al <head>.
-export function MetaPublica({ negocio, servicios }: MetaPublicaProps) {
+export function MetaPublica({ negocio, servicios, pagina }: MetaPublicaProps) {
   // Las etiquetas base de index.html (para lectores sin JavaScript) se reemplazan por las dinámicas.
   useEffect(() => {
     document.head.querySelectorAll('[data-base]').forEach((etiqueta) => etiqueta.remove());
@@ -20,9 +22,12 @@ export function MetaPublica({ negocio, servicios }: MetaPublicaProps) {
 
   const nombre = negocio?.nombreComercial ?? NOMBRE_POR_DEFECTO;
   const ciudad = negocio?.ciudad;
-  const titulo = `${nombre} · Peluquería canina y felina${ciudad ? ` en ${ciudad}` : ''}`;
-  const descripcion = negocio?.descripcionSeo ?? DESCRIPCION_POR_DEFECTO;
-  const url = `${window.location.origin}/`;
+  const titulo = pagina
+    ? `${pagina.titulo} · ${nombre}`
+    : `${nombre} · Peluquería canina y felina${ciudad ? ` en ${ciudad}` : ''}`;
+  const descripcion = pagina?.descripcion ?? negocio?.descripcionSeo ?? DESCRIPCION_POR_DEFECTO;
+  const sitio = `${window.location.origin}/`;
+  const url = `${window.location.origin}${pagina?.ruta ?? '/'}`;
   const imagen = `${window.location.origin}/Logo.jpeg`;
   const redes = [negocio?.instagramUrl, negocio?.facebookUrl, negocio?.tiktokUrl].filter(
     (url): url is string => Boolean(url),
@@ -32,8 +37,8 @@ export function MetaPublica({ negocio, servicios }: MetaPublicaProps) {
     '@context': 'https://schema.org',
     '@type': 'PetStore',
     name: nombre,
-    description: descripcion,
-    url,
+    description: negocio?.descripcionSeo ?? DESCRIPCION_POR_DEFECTO,
+    url: sitio,
     image: imagen,
     ...(negocio?.telefono || negocio?.whatsapp ? { telephone: negocio.telefono ?? `+${negocio.whatsapp}` } : {}),
     ...(negocio?.direccion || ciudad

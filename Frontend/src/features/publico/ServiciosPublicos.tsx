@@ -1,8 +1,23 @@
-import { Check, Gift, Scissors } from 'lucide-react';
+import { CalendarPlus, Check, Gift, Scissors } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import type { ItemPublico, PaquetePublico } from '../../types/publico.types';
 import { useAnimacionEntrada } from '../../hooks/useAnimacionEntrada';
+import type { SeleccionAgendar } from '../../utils/citas';
 import { Seccion } from './Seccion';
 import { TarjetaItem } from './TarjetaItem';
+
+function BotonAgendar({ seleccion, nombre }: { seleccion: SeleccionAgendar; nombre: string }) {
+  return (
+    <Link
+      to={`/agendar?${seleccion.tipo === 'PAQUETE' ? 'paquete' : 'servicio'}=${seleccion.id}`}
+      aria-label={`Agendar ${nombre}`}
+      className="inline-flex h-10 items-center gap-2 rounded-full border border-marca-100 bg-superficie px-4 text-sm font-semibold text-marca-700 transition-colors hover:border-marca-700 hover:bg-marca-50"
+    >
+      <CalendarPlus aria-hidden className="size-4" />
+      Agendar
+    </Link>
+  );
+}
 
 export function ServiciosPublicos({ servicios }: { servicios: ItemPublico[] }) {
   const revelar = useAnimacionEntrada<HTMLDivElement>();
@@ -22,6 +37,7 @@ export function ServiciosPublicos({ servicios }: { servicios: ItemPublico[] }) {
             item={servicio}
             alt={`Servicio de ${servicio.nombre} para mascotas`}
             iconoRespaldo={Scissors}
+            accion={<BotonAgendar seleccion={{ tipo: 'SERVICIO', id: servicio.id }} nombre={servicio.nombre} />}
           />
         ))}
       </div>
@@ -47,6 +63,7 @@ export function PaquetesPublicos({ paquetes }: { paquetes: PaquetePublico[] }) {
             item={paquete}
             alt={`Paquete ${paquete.nombre} para mascotas`}
             iconoRespaldo={Gift}
+            accion={<BotonAgendar seleccion={{ tipo: 'PAQUETE', id: paquete.id }} nombre={paquete.nombre} />}
           >
             {paquete.servicios.length > 0 && (
               <div className="mt-1 flex flex-col gap-2">
