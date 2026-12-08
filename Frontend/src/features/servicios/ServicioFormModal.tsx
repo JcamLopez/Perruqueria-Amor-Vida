@@ -25,12 +25,13 @@ import type { Servicio } from '../../types/servicios.types';
 import { aplicarErroresServidor } from '../../utils/erroresFormulario';
 import { ayudaPrecio } from '../../utils/moneda';
 
-const CAMPOS = ['nombre', 'descripcion', 'precio', 'activo', 'visiblePublico'] as const;
+const CAMPOS = ['nombre', 'descripcion', 'precio', 'duracionMinutos', 'activo', 'visiblePublico'] as const;
 
 const VACIO: ServicioFormularioEntrada = {
   nombre: '',
   descripcion: '',
   precio: '',
+  duracionMinutos: '60',
   activo: true,
   visiblePublico: true,
 };
@@ -78,6 +79,7 @@ export function ServicioFormModal({ abierto, servicio, onCerrar }: ServicioFormM
             nombre: servicio.nombre,
             descripcion: servicio.descripcion ?? '',
             precio: String(servicio.precio),
+            duracionMinutos: String(servicio.duracionMinutos),
             activo: servicio.activo,
             visiblePublico: servicio.visiblePublico,
           }
@@ -161,6 +163,16 @@ export function ServicioFormModal({ abierto, servicio, onCerrar }: ServicioFormM
           error={errors.precio?.message}
           ayuda={ayudaPrecio(precio)}
           {...register('precio')}
+        />
+        <Input
+          etiqueta="Duración (minutos)"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="60"
+          className="tabular-nums"
+          error={errors.duracionMinutos?.message}
+          ayuda="Referencia interna; no limita las solicitudes de cita."
+          {...register('duracionMinutos')}
         />
         <Textarea
           etiqueta="Descripción (opcional)"

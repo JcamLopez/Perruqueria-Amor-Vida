@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { crearPublica } from '../controllers/citas.controller.js';
+import { crearPublica, trabajadoresPublicos } from '../controllers/citas.controller.js';
 import { catalogo, consultarFidelizacion } from '../controllers/publico.controller.js';
 import { limitarCitasPublicas, limitarConsultaPublica } from '../middlewares/rate-limit.middleware.js';
 import { validarEntrada } from '../middlewares/validate.middleware.js';
@@ -20,3 +20,5 @@ publicoRouter.post(
 );
 // Solo escritura: crea la solicitud y devuelve su resumen. El límite cuenta también los intentos inválidos.
 publicoRouter.post('/citas', limitarCitasPublicas, validarEntrada({ body: crearCitaPublicaSchema }), crearPublica);
+// Agenda: perfil visible del equipo y días que atiende (nunca horas, citas ni datos privados).
+publicoRouter.get('/trabajadores', trabajadoresPublicos);

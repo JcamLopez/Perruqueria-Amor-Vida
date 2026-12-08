@@ -1,5 +1,4 @@
 export type EstadoCita = 'PENDIENTE' | 'CONFIRMADA' | 'ATENDIDA' | 'CANCELADA';
-export type FranjaCita = 'MANANA' | 'TARDE';
 export type TamanoMascota = 'PEQUENO' | 'MEDIANO' | 'GRANDE';
 export type EspecieCita = 'PERRO' | 'GATO';
 
@@ -14,7 +13,8 @@ export interface SolicitudCitaPayload {
   servicioIds: number[];
   paqueteId: number | null;
   fechaSolicitada: string;
-  franja: FranjaCita;
+  // null = cualquier profesional disponible.
+  trabajadorId: number | null;
   // Trampa para bots: siempre vacía en el formulario real.
   sitioWeb?: string;
 }
@@ -24,14 +24,15 @@ export interface CitaCreada {
   codigo: string;
   estado: EstadoCita;
   fechaSolicitada: string;
-  franja: FranjaCita;
+  trabajador: { nombrePublico: string } | null;
   nombreMascota: string;
   servicios: string[];
   paquete: string | null;
   estimado: number;
+  duracionMinutos: number | null;
 }
 
-export interface Cita extends CitaCreada {
+export interface Cita extends Omit<CitaCreada, 'trabajador'> {
   id: number;
   nombreCliente: string;
   telefono: string;
@@ -42,6 +43,7 @@ export interface Cita extends CitaCreada {
   paqueteId: number | null;
   serviciosDetalle: Array<{ servicioId: number | null; nombre: string; precio: number }>;
   horaConfirmada: string | null;
+  trabajador: { id: number; nombrePublico: string; fotoUrl: string | null; usuarioId: number } | null;
   notasInternas: string | null;
   gestionadoPor: { id: number; nombreCompleto: string } | null;
   ordenServicioId: number | null;
@@ -53,6 +55,7 @@ export interface ResumenCitas {
   pendientes: number;
   hoy: number;
   proximas: number;
+  horaLimiteEntregaMascota: string | null;
 }
 
 export interface FiltrosCitas {
@@ -61,19 +64,14 @@ export interface FiltrosCitas {
   desde?: string;
   hasta?: string;
   direccion?: 'asc' | 'desc';
+  trabajadorId?: number;
+  mias?: boolean;
   pagina: number;
   porPagina: number;
 }
 
 export type AccionCita =
-  | { accion: 'CONFIRMAR'; horaConfirmada: string | null; notasInternas?: string | null }
-  | {
-      accion: 'REPROGRAMAR';
-      fechaSolicitada: string;
-      franja: FranjaCita;
-      horaConfirmada: string | null;
-      notasInternas?: string | null;
-    }
+  | { accion: 'CONFIRMAR'; notasInternas?: string | null }
   | { accion: 'CANCELAR'; notasInternas?: string | null }
   | { accion: 'ATENDER'; notasInternas?: string | null }
   | { accion: 'NOTAS'; notasInternas: string | null };

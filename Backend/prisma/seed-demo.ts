@@ -12,6 +12,7 @@ import { generarNombreImagen } from '../src/utils/archivos.js';
 import { inicioDeDiaNegocio } from '../src/utils/ordenes.js';
 import { calcularDescuento, diaAFecha, diaDeNegocio, textoPromocion } from '../src/utils/promociones.js';
 import { cargarCitas } from './seed-demo-citas.js';
+import { cargarTrabajadores } from './seed-demo-trabajadores.js';
 import { cargarGanadores } from './seed-demo-ganadores.js';
 import { ilustracionMascota, type EstiloMascota } from './seed-demo-imagenes.js';
 
@@ -43,6 +44,8 @@ async function vaciarTablas(): Promise<void> {
     prisma.publicacionGanador.deleteMany(),
     prisma.citaServicio.deleteMany(),
     prisma.cita.deleteMany(),
+    prisma.horarioTrabajador.deleteMany(),
+    prisma.perfilTrabajador.deleteMany(),
     prisma.ordenDetalle.deleteMany(),
     prisma.ordenServicio.deleteMany(),
     prisma.ventaDetalle.deleteMany(),
@@ -521,6 +524,8 @@ async function cargarDemo(): Promise<void> {
 
   await cargarGaleria();
   await cargarGanadores(prisma);
+  // Contraseña de demostración común para los trabajadores (cámbiala desde el panel).
+  await cargarTrabajadores(prisma, () => 'Equipo-Demo-2026');
   await cargarCitas(prisma);
 }
 
@@ -580,6 +585,7 @@ Demo cargada.
 Acceso al panel
   Administrador   ${ADMIN.correo}      ${ADMIN.password}
   Recepcionista   ${RECEPCION.correo}  ${RECEPCION.password}
+  Trabajadores    camila.estilista@demo.com / mateo.groomer@demo.com  Equipo-Demo-2026
 
 Consultor de premios (página pública)
   100001  En progreso (75 %)

@@ -12,6 +12,7 @@ import {
   mapearProductoPublico,
   mapearProgresoPublico,
   mapearPromocionPublica,
+  duracionPaquete,
 } from './mapeos.js';
 import { listarPublicacionesPublicas } from './galeria.service.js';
 import { listarGanadoresPublicos } from './ganadores.service.js';
@@ -82,11 +83,13 @@ export async function obtenerCatalogo(instante: Date = new Date()) {
 
   const categorias = new Map(productos.map((p) => [p.categoria.id, p.categoria.nombre]));
 
+  const { horaLimiteEntregaMascota: _soloPanel, ...negocioPublico } = negocio;
   return {
-    negocio,
-    servicios: servicios.map((s) => mapearItemPublico(s, mejorPromocion('SERVICIO', s.id, s.precio))),
+    // La hora límite de entrega solo la usa el panel (mensaje de confirmación).
+    negocio: negocioPublico,
+    servicios: servicios.map((s) => mapearItemPublico(s, mejorPromocion('SERVICIO', s.id, s.precio), s.duracionMinutos)),
     paquetes: paquetes.map((p) => ({
-      ...mapearItemPublico(p, mejorPromocion('PAQUETE', p.id, p.precio)),
+      ...mapearItemPublico(p, mejorPromocion('PAQUETE', p.id, p.precio), duracionPaquete(p)),
       servicios: p.servicios.map((relacion) => relacion.servicio.nombre).sort((a, b) => a.localeCompare(b, 'es')),
     })),
     promociones: vigentes.map((promocion) =>

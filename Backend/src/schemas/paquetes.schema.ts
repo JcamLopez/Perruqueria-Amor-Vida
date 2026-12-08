@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   activoSchema,
   descripcionCatalogoSchema,
+  duracionMinutosSchema,
   listarCatalogoQuerySchema,
   nombreCatalogoSchema,
   precioCatalogoSchema,
@@ -26,6 +27,8 @@ const camposPaquete = {
   nombre: nombreCatalogoSchema,
   descripcion: descripcionCatalogoSchema,
   precio: precioCatalogoSchema,
+  // Opcional: al crear toma el valor por defecto y al editar se conserva si no se envía.
+  duracionMinutos: duracionMinutosSchema.nullable().optional(),
   activo: activoSchema,
   visiblePublico: visiblePublicoSchema,
   servicioIds: servicioIdsSchema,

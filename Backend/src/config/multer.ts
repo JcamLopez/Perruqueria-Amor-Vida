@@ -134,6 +134,15 @@ export const URL_IMAGENES_GANADORES = '/uploads/ganadores';
 
 export const CAMPO_IMAGEN_GANADOR = 'imagen_ganador';
 
+// ---------------------------------------------------------------------------
+// Fotos públicas del equipo (se muestran en /agendar)
+// ---------------------------------------------------------------------------
+
+export const CARPETA_IMAGENES_TRABAJADORES = join(CARPETA_PUBLICA, 'trabajadores');
+export const URL_IMAGENES_TRABAJADORES = '/uploads/trabajadores';
+
+export const CAMPO_FOTO_TRABAJADOR = 'foto_trabajador';
+
 // Tamaño máximo legible por campo de archivo, para los mensajes de error de multer.
 export const LIMITES_POR_CAMPO: Readonly<Record<string, string>> = {
   [CAMPO_ARCHIVO_CONSENTIMIENTO]: '5 MB',
@@ -141,6 +150,7 @@ export const LIMITES_POR_CAMPO: Readonly<Record<string, string>> = {
   [CAMPO_FOTO]: '5 MB',
   [CAMPO_IMAGEN_GALERIA]: '5 MB',
   [CAMPO_IMAGEN_GANADOR]: '5 MB',
+  [CAMPO_FOTO_TRABAJADOR]: '5 MB',
 };
 
 // Recibe un único archivo en el campo indicado y deja registrado el campo esperado

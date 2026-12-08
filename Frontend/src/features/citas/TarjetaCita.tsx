@@ -1,12 +1,9 @@
 import {
-  CalendarClock,
   CalendarDays,
   Check,
-  ClipboardPlus,
+  CheckCheck,
   ExternalLink,
   MessageCircle,
-  NotebookPen,
-  Phone,
   X,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -14,11 +11,13 @@ import { Badge } from '../../components/ui/Badge';
 import { Button, clasesBoton } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import type { Cita, EstadoCita } from '../../types/citas.types';
+import { AvatarProfesional } from '../publico/AgendaProfesional';
 import { ETIQUETA_ESTADO_CITA, ETIQUETA_TAMANO, enlaceConfirmacionCliente, textoCuando, textoItems } from '../../utils/citas';
+import { enlaceWhatsapp, normalizarWhatsapp } from '../../utils/whatsapp';
 import { cn } from '../../utils/cn';
 import { formatearCOP } from '../../utils/moneda';
 
-export type AccionTarjeta = 'CONFIRMAR' | 'REPROGRAMAR' | 'CANCELAR' | 'ATENDER' | 'NOTAS';
+export type AccionTarjeta = 'CONFIRMAR' | 'CANCELAR' | 'ATENDER';
 
 const TONO_ESTADO: Readonly<Record<EstadoCita, 'acento' | 'marca' | 'exito' | 'neutro'>> = {
   PENDIENTE: 'acento',
@@ -30,14 +29,21 @@ const TONO_ESTADO: Readonly<Record<EstadoCita, 'acento' | 'marca' | 'exito' | 'n
 interface TarjetaCitaProps {
   cita: Cita;
   negocio: string;
-  puedeCrearOrden: boolean;
+  // "HH:mm" para el mensaje de confirmación.
+  horaEntrega: string | null;
+  // Permiso para abrir la orden ya vinculada a la cita.
+  puedeVerOrden: boolean;
   ocupado: boolean;
   onAccion: (cita: Cita, accion: AccionTarjeta) => void;
 }
 
-export function TarjetaCita({ cita, negocio, puedeCrearOrden, ocupado, onAccion }: TarjetaCitaProps) {
+export function TarjetaCita({ cita, negocio, horaEntrega, puedeVerOrden, ocupado, onAccion }: TarjetaCitaProps) {
   const activa = cita.estado === 'PENDIENTE' || cita.estado === 'CONFIRMADA';
-  const whatsapp = activa ? enlaceConfirmacionCliente(cita, negocio) : null;
+  const numero = normalizarWhatsapp(cita.telefono);
+  // Confirmada: el chat se abre con el mensaje de confirmación listo para reenviar.
+  const whatsapp =
+    cita.estado === 'CONFIRMADA' ? enlaceConfirmacionCliente(cita, negocio, horaEntrega) : numero ? enlaceWhatsapp(numero) : null;
+  const verOrden = Boolean(cita.ordenServicioId) && puedeVerOrden;
   return (
     <Card className={cn('flex flex-col gap-4 p-4 sm:p-5', !activa && 'opacity-90')}>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -60,6 +66,23 @@ export function TarjetaCita({ cita, negocio, puedeCrearOrden, ocupado, onAccion 
       </div>
 
       <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+        <div className="flex flex-col sm:col-span-2">
+          <dt className="text-xs text-texto-suave">Profesional</dt>
+          <dd className="flex items-center gap-2 text-texto">
+            {cita.trabajador ? (
+              <>
+                <AvatarProfesional
+                  nombre={cita.trabajador.nombrePublico}
+                  fotoUrl={cita.trabajador.fotoUrl}
+                  className="size-7 text-xs"
+                />
+                <span className="font-semibold break-words">{cita.trabajador.nombrePublico}</span>
+              </>
+            ) : (
+              <span className="text-texto-suave">Sin asignar</span>
+            )}
+          </dd>
+        </div>
         <div className="flex flex-col">
           <dt className="text-xs text-texto-suave">Cliente</dt>
           <dd className="break-words text-texto">
@@ -70,10 +93,20 @@ export function TarjetaCita({ cita, negocio, puedeCrearOrden, ocupado, onAccion 
         <div className="flex flex-col">
           <dt className="text-xs text-texto-suave">WhatsApp</dt>
           <dd>
-            <a href={`tel:+57${cita.telefono}`} className="inline-flex items-center gap-1.5 text-marca-700 hover:underline">
-              <Phone aria-hidden className="size-3.5" />
-              {cita.telefono}
-            </a>
+            {whatsapp ? (
+              <a
+                href={whatsapp}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`Abrir WhatsApp de ${cita.nombreCliente}: ${cita.telefono}`}
+                className="inline-flex items-center gap-1.5 font-semibold text-marca-700 tabular-nums hover:underline"
+              >
+                <MessageCircle aria-hidden className="size-3.5" />
+                {cita.telefono}
+              </a>
+            ) : (
+              <span className="text-texto tabular-nums">{cita.telefono}</span>
+            )}
           </dd>
         </div>
         <div className="flex flex-col sm:col-span-2">
@@ -96,73 +129,50 @@ export function TarjetaCita({ cita, negocio, puedeCrearOrden, ocupado, onAccion 
         )}
       </dl>
 
-      <div className="flex flex-wrap gap-2 border-t border-borde pt-3">
-        {cita.estado === 'PENDIENTE' && (
-          <Button
-            tamano="sm"
-            icono={<Check aria-hidden className="size-4" />}
-            disabled={ocupado}
-            onClick={() => onAccion(cita, 'CONFIRMAR')}
-          >
-            Confirmar
-          </Button>
-        )}
-        {whatsapp && (
-          <a href={whatsapp} target="_blank" rel="noreferrer" className={clasesBoton('secundario', 'sm')}>
-            <MessageCircle aria-hidden className="size-4" />
-            {cita.estado === 'CONFIRMADA' ? 'Confirmar por WhatsApp' : 'Escribir por WhatsApp'}
-          </a>
-        )}
-        {activa && puedeCrearOrden && !cita.ordenServicioId && (
-          <Link to={`/panel/ordenes/nueva?cita=${cita.id}`} className={clasesBoton('secundario', 'sm')}>
-            <ClipboardPlus aria-hidden className="size-4" />
-            Crear orden
-          </Link>
-        )}
-        {cita.ordenServicioId && puedeCrearOrden && (
-          <Link to={`/panel/ordenes/${cita.ordenServicioId}`} className={clasesBoton('fantasma', 'sm')}>
-            <ExternalLink aria-hidden className="size-4" />
-            Ver orden
-          </Link>
-        )}
-        {activa && (
-          <Button
-            variante="fantasma"
-            tamano="sm"
-            icono={<CalendarClock aria-hidden className="size-4" />}
-            disabled={ocupado}
-            onClick={() => onAccion(cita, 'REPROGRAMAR')}
-          >
-            Reprogramar
-          </Button>
-        )}
-        {cita.estado === 'CONFIRMADA' && (
-          <Button variante="fantasma" tamano="sm" disabled={ocupado} onClick={() => onAccion(cita, 'ATENDER')}>
-            Marcar atendida
-          </Button>
-        )}
-        <Button
-          variante="fantasma"
-          tamano="sm"
-          icono={<NotebookPen aria-hidden className="size-4" />}
-          disabled={ocupado}
-          onClick={() => onAccion(cita, 'NOTAS')}
-        >
-          Notas
-        </Button>
-        {activa && (
-          <Button
-            variante="fantasma"
-            tamano="sm"
-            icono={<X aria-hidden className="size-4" />}
-            disabled={ocupado}
-            onClick={() => onAccion(cita, 'CANCELAR')}
-            className="text-peligro hover:bg-peligro-50 hover:text-peligro"
-          >
-            Cancelar
-          </Button>
-        )}
-      </div>
+      {(activa || verOrden) && (
+        <div className="flex flex-wrap items-center gap-2 border-t border-borde pt-3">
+          {cita.estado === 'PENDIENTE' && (
+            <Button
+              tamano="sm"
+              icono={<Check aria-hidden className="size-4" />}
+              disabled={ocupado}
+              onClick={() => onAccion(cita, 'CONFIRMAR')}
+              className="w-full sm:w-auto"
+            >
+              Confirmar
+            </Button>
+          )}
+          {cita.estado === 'CONFIRMADA' && (
+            <Button
+              tamano="sm"
+              icono={<CheckCheck aria-hidden className="size-4" />}
+              disabled={ocupado}
+              onClick={() => onAccion(cita, 'ATENDER')}
+              className="w-full sm:w-auto"
+            >
+              Marcar atendida
+            </Button>
+          )}
+          {activa && (
+            <Button
+              variante="fantasma"
+              tamano="sm"
+              icono={<X aria-hidden className="size-4" />}
+              disabled={ocupado}
+              onClick={() => onAccion(cita, 'CANCELAR')}
+              className="ml-auto text-peligro hover:bg-peligro-50 hover:text-peligro"
+            >
+              Cancelar
+            </Button>
+          )}
+          {verOrden && (
+            <Link to={`/panel/ordenes/${cita.ordenServicioId}`} className={clasesBoton('fantasma', 'sm')}>
+              <ExternalLink aria-hidden className="size-4" />
+              Ver orden
+            </Link>
+          )}
+        </div>
+      )}
       {cita.gestionadoPor && (
         <p className="-mt-2 text-xs text-texto-suave">Último cambio: {cita.gestionadoPor.nombreCompleto}</p>
       )}

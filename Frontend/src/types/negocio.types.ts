@@ -13,6 +13,9 @@ export interface Negocio {
   instagramUrl: string | null;
   facebookUrl: string | null;
   tiktokUrl: string | null;
+  // "HH:mm" de Colombia o null.
+  horaLimiteReservaHoy: string | null;
+  horaLimiteEntregaMascota: string | null;
 }
 
 export type NegocioPayload = Negocio;

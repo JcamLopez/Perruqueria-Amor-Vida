@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { descripcionCatalogoSchema, nombreCatalogoSchema, precioCatalogoSchema } from './catalogo.schema';
+import {
+  descripcionCatalogoSchema,
+  duracionMinutosSchema,
+  nombreCatalogoSchema,
+  precioCatalogoSchema,
+} from './catalogo.schema';
 
 export const MINIMO_SERVICIOS_PAQUETE = 2;
 
@@ -8,6 +13,8 @@ export const paqueteSchema = z.object({
   nombre: nombreCatalogoSchema('paquete'),
   descripcion: descripcionCatalogoSchema,
   precio: precioCatalogoSchema,
+  // Vacío = la suma de la duración de sus servicios.
+  duracionMinutos: z.union([z.literal('').transform(() => null), duracionMinutosSchema]),
   activo: z.boolean(),
   visiblePublico: z.boolean(),
   servicioIds: z

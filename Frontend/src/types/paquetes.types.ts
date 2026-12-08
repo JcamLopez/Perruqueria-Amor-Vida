@@ -7,7 +7,10 @@ export interface ComparativoPaquete {
   porcentajeAhorro: number;
 }
 
-export interface Paquete extends Servicio {
+export interface Paquete extends Omit<Servicio, 'duracionMinutos'> {
+  // null = se usa la suma de sus servicios (duracionTotal).
+  duracionMinutos: number | null;
+  duracionTotal: number;
   servicios: Servicio[];
   tieneServiciosInactivos: boolean;
   comparativo: ComparativoPaquete;
@@ -23,7 +26,8 @@ export interface FiltrosPaquetes {
   porPagina: number;
 }
 
-export interface PaquetePayload extends ServicioPayload {
+export interface PaquetePayload extends Omit<ServicioPayload, 'duracionMinutos'> {
+  duracionMinutos: number | null;
   servicioIds: number[];
 }
 

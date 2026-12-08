@@ -15,7 +15,12 @@ import {
   type TipoItemVenta,
   type Venta,
 } from '@prisma/client';
-import { URL_IMAGENES_CATALOGO, URL_IMAGENES_GALERIA, URL_IMAGENES_GANADORES } from '../config/multer.js';
+import {
+  URL_IMAGENES_CATALOGO,
+  URL_IMAGENES_GALERIA,
+  URL_IMAGENES_GANADORES,
+  URL_IMAGENES_TRABAJADORES,
+} from '../config/multer.js';
 import { analizarEnlaceVideo } from '../utils/enlaces.js';
 import { tipoPorExtension } from '../utils/archivos.js';
 import { calcularEdad, formatearFechaCalendario } from '../utils/edad.js';
@@ -199,7 +204,7 @@ export function mapearMascota(mascota: MascotaPlana & { propietario: Propietario
 // Catálogo de servicios
 // ---------------------------------------------------------------------------
 
-export interface ServicioPlano {
+interface ItemCatalogoPlano {
   id: number;
   nombre: string;
   descripcion: string | null;
@@ -209,24 +214,41 @@ export interface ServicioPlano {
   activo: boolean;
 }
 
+export interface ServicioPlano extends ItemCatalogoPlano {
+  duracionMinutos: number;
+}
+
+function mapearItemCatalogo(item: ItemCatalogoPlano) {
+  return {
+    id: item.id,
+    nombre: item.nombre,
+    descripcion: item.descripcion,
+    precio: item.precio.toNumber(),
+    imagenUrl: item.imagenUrl ? `${URL_IMAGENES_CATALOGO}/${item.imagenUrl}` : null,
+    visiblePublico: item.visiblePublico,
+    activo: item.activo,
+  };
+}
+
+// Duración efectiva de un paquete: la propia o, si no tiene, la suma de sus servicios.
+export function duracionPaquete(paquete: {
+  duracionMinutos: number | null;
+  servicios: Array<{ servicio: { duracionMinutos: number } }>;
+}): number {
+  return paquete.duracionMinutos ?? paquete.servicios.reduce((suma, { servicio }) => suma + servicio.duracionMinutos, 0);
+}
+
 // imagenUrl guarda solo el nombre del archivo; la API devuelve su URL pública.
 export function mapearServicio(servicio: ServicioPlano) {
-  return {
-    id: servicio.id,
-    nombre: servicio.nombre,
-    descripcion: servicio.descripcion,
-    precio: servicio.precio.toNumber(),
-    imagenUrl: servicio.imagenUrl ? `${URL_IMAGENES_CATALOGO}/${servicio.imagenUrl}` : null,
-    visiblePublico: servicio.visiblePublico,
-    activo: servicio.activo,
-  };
+  return { ...mapearItemCatalogo(servicio), duracionMinutos: servicio.duracionMinutos };
 }
 
 // ---------------------------------------------------------------------------
 // Paquetes
 // ---------------------------------------------------------------------------
 
-export interface PaquetePlano extends ServicioPlano {
+export interface PaquetePlano extends ItemCatalogoPlano {
+  duracionMinutos: number | null;
   servicios: Array<{ servicio: ServicioPlano }>;
 }
 
@@ -248,7 +270,10 @@ function calcularComparativo(precioPaquete: Prisma.Decimal, preciosIndividuales:
 export function mapearPaquete(paquete: PaquetePlano) {
   const incluidos = paquete.servicios.map((relacion) => relacion.servicio);
   return {
-    ...mapearServicio(paquete),
+    ...mapearItemCatalogo(paquete),
+    // null = se usa la suma de los servicios (duracionTotal).
+    duracionMinutos: paquete.duracionMinutos,
+    duracionTotal: duracionPaquete(paquete),
     servicios: incluidos.map(mapearServicio),
     tieneServiciosInactivos: incluidos.some((servicio) => !servicio.activo),
     comparativo: calcularComparativo(
@@ -578,6 +603,8 @@ export function mapearNegocio(registro: ConfiguracionNegocio | null, nombrePorDe
     instagramUrl: registro?.instagramUrl ?? null,
     facebookUrl: registro?.facebookUrl ?? null,
     tiktokUrl: registro?.tiktokUrl ?? null,
+    horaLimiteReservaHoy: registro?.horaLimiteReservaHoy ?? null,
+    horaLimiteEntregaMascota: registro?.horaLimiteEntregaMascota ?? null,
   };
 }
 
@@ -598,6 +625,7 @@ export function mapearItemPublico(
     precio: Prisma.Decimal;
   },
   promocion: PromocionDeItem | null,
+  duracionMinutos: number,
 ) {
   return {
     id: item.id,
@@ -605,6 +633,8 @@ export function mapearItemPublico(
     descripcion: item.descripcion,
     precio: item.precio.toNumber(),
     imagenUrl: urlImagen(item.imagenUrl),
+    // Tiempo de agenda, para calcular las horas libres.
+    duracionMinutos,
     promocion,
   };
 }
@@ -761,7 +791,8 @@ export function mapearGanador(ganador: PublicacionGanador) {
   };
 }
 
-type CitaBase = Prisma.CitaGetPayload<{ include: { servicios: true } }>;
+type TrabajadorDeCita = { id: number; nombrePublico: string; fotoRuta: string | null; usuarioId: number } | null;
+type CitaBase = Prisma.CitaGetPayload<{ include: { servicios: true } }> & { trabajador: TrabajadorDeCita };
 export type CitaCompleta = CitaBase & { gestionadoPor: { id: number; nombreCompleto: string } | null };
 
 // Resumen que recibe el público al crear su solicitud: sin datos personales ni de gestión.
@@ -770,11 +801,13 @@ export function mapearCitaCreada(cita: CitaBase) {
     codigo: cita.codigo,
     estado: cita.estado,
     fechaSolicitada: fechaADia(cita.fechaSolicitada),
-    franja: cita.franja,
+    // Solo el nombre visible del profesional asignado.
+    trabajador: cita.trabajador ? { nombrePublico: cita.trabajador.nombrePublico } : null,
     nombreMascota: cita.nombreMascota,
     servicios: cita.servicios.map((servicio) => servicio.nombre),
     paquete: cita.paqueteNombre,
     estimado: cita.estimado.toNumber(),
+    duracionMinutos: cita.duracionMinutos,
   };
 }
 
@@ -795,10 +828,68 @@ export function mapearCita(cita: CitaCompleta) {
       precio: servicio.precio.toNumber(),
     })),
     horaConfirmada: cita.horaConfirmada,
+    trabajador: mapearTrabajadorDeCita(cita.trabajador),
     notasInternas: cita.notasInternas,
     gestionadoPor: cita.gestionadoPor,
     ordenServicioId: cita.ordenServicioId,
     creadoEn: cita.creadoEn,
     actualizadoEn: cita.actualizadoEn,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Trabajadores
+// ---------------------------------------------------------------------------
+
+const urlFotoTrabajador = (ruta: string | null) => (ruta ? `${URL_IMAGENES_TRABAJADORES}/${ruta}` : null);
+
+export type TrabajadorCompleto = Prisma.PerfilTrabajadorGetPayload<{
+  include: { usuario: { include: { rol: true } }; horarios: true };
+}>;
+
+// Única forma en que un trabajador sale en la página pública: sin documento, teléfono, correo ni rol.
+export function mapearTrabajadorPublico(perfil: {
+  id: number;
+  nombrePublico: string;
+  especialidad: string | null;
+  descripcion: string | null;
+  fotoRuta: string | null;
+}) {
+  return {
+    id: perfil.id,
+    nombrePublico: perfil.nombrePublico,
+    especialidad: perfil.especialidad,
+    descripcion: perfil.descripcion,
+    fotoUrl: urlFotoTrabajador(perfil.fotoRuta),
+  };
+}
+
+export function mapearTrabajador(perfil: TrabajadorCompleto) {
+  return {
+    ...mapearTrabajadorPublico(perfil),
+    documento: perfil.documento,
+    telefono: perfil.telefono,
+    atiendeCitas: perfil.atiendeCitas,
+    usuario: mapearUsuario(perfil.usuario),
+    horarios: [...perfil.horarios]
+      .sort((a, b) => a.diaSemana - b.diaSemana)
+      .map(({ diaSemana, horaInicio, horaFin, almuerzoInicio, almuerzoFin }) => ({
+        diaSemana,
+        horaInicio,
+        horaFin,
+        almuerzoInicio,
+        almuerzoFin,
+      })),
+    creadoEn: perfil.creadoEn,
+    actualizadoEn: perfil.actualizadoEn,
+  };
+}
+
+// Referencia del trabajador dentro de una cita del panel.
+export function mapearTrabajadorDeCita(
+  perfil: { id: number; nombrePublico: string; fotoRuta: string | null; usuarioId: number } | null,
+) {
+  return perfil
+    ? { id: perfil.id, nombrePublico: perfil.nombrePublico, fotoUrl: urlFotoTrabajador(perfil.fotoRuta), usuarioId: perfil.usuarioId }
+    : null;
 }

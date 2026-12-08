@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CalendarHeart, Check, CheckCircle2, MessageCircle, RotateCcw } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
@@ -8,16 +8,16 @@ import { ControlSegmentado } from '../../components/ui/ControlSegmentado';
 import { Input } from '../../components/ui/Input';
 import { Textarea } from '../../components/ui/Textarea';
 import { useSolicitarCita } from '../../hooks/useCitas';
+import { useTrabajadoresPublicos } from '../../hooks/useTrabajadores';
 import { solicitudCitaSchema, type SolicitudCitaEntrada, type SolicitudCitaSalida } from '../../schemas/citas.schema';
 import type { CitaCreada } from '../../types/citas.types';
 import type { ItemPublico, PaquetePublico } from '../../types/publico.types';
 import {
-  AYUDA_FRANJA,
-  CIERRE_FRANJA,
   DIAS_MAXIMOS_ANTICIPACION,
   diaNegocio,
-  ETIQUETA_FRANJA,
+  diaSemanaDe,
   ETIQUETA_TAMANO,
+  formatearHora,
   horaNegocio,
   mensajeResumenSolicitud,
   textoCuando,
@@ -29,6 +29,7 @@ import { aplicarErroresServidor } from '../../utils/erroresFormulario';
 import { formatearFechaCalendario } from '../../utils/fechas';
 import { formatearCOP } from '../../utils/moneda';
 import { enlaceWhatsapp } from '../../utils/whatsapp';
+import { SelectorProfesional } from './AgendaProfesional';
 
 const precioDe = (item: ItemPublico) => item.promocion?.precioPromocional ?? item.precio;
 
@@ -36,7 +37,7 @@ const CAMPOS_SERVIDOR = [
   'servicioIds',
   'paqueteId',
   'fechaSolicitada',
-  'franja',
+  'trabajadorId',
   'nombreMascota',
   'especie',
   'tamano',
@@ -51,7 +52,7 @@ const VALORES_INICIALES: SolicitudCitaEntrada = {
   servicioIds: [],
   paqueteId: '',
   fechaSolicitada: '',
-  franja: 'MANANA',
+  trabajadorId: '',
   nombreMascota: '',
   especie: 'PERRO',
   tamano: 'PEQUENO',
@@ -147,7 +148,7 @@ function SolicitudEnviada({
       </span>
       <div className="flex flex-col gap-2">
         <p className="text-2xl font-extrabold text-texto">¡Recibimos tu solicitud!</p>
-        <p className="text-texto-suave">Te escribiremos por WhatsApp para confirmar la hora.</p>
+        <p className="text-texto-suave">Tu cita queda confirmada cuando te respondamos por WhatsApp.</p>
       </div>
       <div className="flex w-full flex-col gap-1 rounded-control bg-acento-50 px-4 py-3">
         <span className="text-sm text-texto-suave">Código de tu solicitud</span>
@@ -162,6 +163,12 @@ function SolicitudEnviada({
           <dt className="text-texto-suave">Cuándo</dt>
           <dd className="font-semibold text-texto first-letter:uppercase">{textoCuando(cita)}</dd>
         </div>
+        {cita.trabajador && (
+          <div>
+            <dt className="text-texto-suave">Te atiende</dt>
+            <dd className="font-semibold break-words text-texto">{cita.trabajador.nombrePublico}</dd>
+          </div>
+        )}
         <div className="sm:col-span-2">
           <dt className="text-texto-suave">Servicios</dt>
           <dd className="font-semibold break-words text-texto">{textoItems(cita)}</dd>
@@ -204,6 +211,8 @@ interface AgendarCitaProps {
   paquetes: PaquetePublico[];
   // Número del negocio (sin formato) para enviar el resumen.
   whatsapp: string | null;
+  // "HH:mm" hasta la que se reserva para hoy; null = sin límite.
+  horaLimiteHoy: string | null;
   // Ítem que llega en la URL; si ya no está publicado se ignora.
   seleccion: SeleccionAgendar | null;
 }
@@ -233,8 +242,10 @@ function Dato({ etiqueta, children }: { etiqueta: string; children: ReactNode })
   );
 }
 
-export function AgendarCita({ servicios, paquetes, whatsapp, seleccion }: AgendarCitaProps) {
+export function AgendarCita({ servicios, paquetes, whatsapp, horaLimiteHoy, seleccion }: AgendarCitaProps) {
   const solicitud = useSolicitarCita();
+  const equipo = useTrabajadoresPublicos();
+  const trabajadores = equipo.data ?? [];
   const [creada, setCreada] = useState<CitaCreada | null>(null);
   const {
     register,
@@ -253,24 +264,33 @@ export function AgendarCita({ servicios, paquetes, whatsapp, seleccion }: Agenda
   const servicioIds = useWatch({ control, name: 'servicioIds' });
   const paqueteId = useWatch({ control, name: 'paqueteId' });
   const fecha = useWatch({ control, name: 'fechaSolicitada' });
-  const franja = useWatch({ control, name: 'franja' });
   const observaciones = useWatch({ control, name: 'observaciones' });
   const nombreMascota = useWatch({ control, name: 'nombreMascota' });
+  const trabajadorId = useWatch({ control, name: 'trabajadorId' });
 
   const hoy = diaNegocio();
   const maximo = diaNegocio(new Date(Date.now() + DIAS_MAXIMOS_ANTICIPACION * 86_400_000));
-  const hora = horaNegocio();
-  const franjaVencida = (valor: 'MANANA' | 'TARDE') => fecha === hoy && hora >= CIERRE_FRANJA[valor];
-
-  // Si la franja elegida ya pasó hoy, se pasa a la siguiente disponible.
-  useEffect(() => {
-    if (franja === 'MANANA' && franjaVencida('MANANA') && !franjaVencida('TARDE')) setValue('franja', 'TARDE');
-  });
-
   const elegidos = modo === 'SERVICIOS' ? servicios.filter((s) => servicioIds.includes(s.id)) : [];
   const paquete = modo === 'PAQUETE' ? paquetes.find((p) => String(p.id) === paqueteId) : undefined;
   const estimado = paquete ? precioDe(paquete) : elegidos.reduce((suma, s) => suma + precioDe(s), 0);
   const hayEleccion = Boolean(paquete) || elegidos.length > 0;
+
+  const profesional = trabajadores.find((trabajador) => String(trabajador.id) === trabajadorId) ?? null;
+  // Avisos antes de enviar (el servidor vuelve a validarlo todo).
+  const esHoy = fecha === hoy;
+  const diaElegido = fecha >= hoy && fecha <= maximo ? diaSemanaDe(fecha) : null;
+  const recibe = (trabajador: (typeof trabajadores)[number], dia: number) =>
+    trabajador.diasAtencion.includes(dia) && !(esHoy && trabajador.cerradoHoy);
+  let avisoDia: string | null = null;
+  if (esHoy && horaLimiteHoy && horaNegocio() >= horaLimiteHoy) {
+    avisoDia = `Las reservas para hoy se reciben hasta las ${formatearHora(horaLimiteHoy)} Elige otro día.`;
+  } else if (diaElegido !== null && trabajadores.length > 0) {
+    if (profesional && !recibe(profesional, diaElegido)) {
+      avisoDia = `${profesional.nombrePublico} no recibe reservas ese día. Elige otra fecha o "Cualquier profesional disponible".`;
+    } else if (!trabajadores.some((trabajador) => recibe(trabajador, diaElegido))) {
+      avisoDia = 'Ese día ya no recibimos reservas. Elige otra fecha.';
+    }
+  }
 
   const enviar = handleSubmit(async (datos) => {
     try {
@@ -368,45 +388,37 @@ export function AgendarCita({ servicios, paquetes, whatsapp, seleccion }: Agenda
           </Paso>
         </div>
         <div className={tarjeta}>
-          <Paso numero={2} titulo="¿Qué día te queda bien?">
-            <div className="grid items-start gap-4 sm:grid-cols-2">
-            <Input
-              etiqueta="Fecha"
-              type="date"
-              min={hoy}
-              max={maximo}
-              error={errors.fechaSolicitada?.message}
-              ayuda={`Hasta ${DIAS_MAXIMOS_ANTICIPACION} días de anticipación.`}
-              {...register('fechaSolicitada')}
-            />
-            <Controller
-              control={control}
-              name="franja"
-              render={({ field }) => (
-                <div className="flex flex-col gap-1.5">
-                  <ControlSegmentado
-                    etiqueta="Franja"
-                    anchoCompleto
-                    opciones={(['MANANA', 'TARDE'] as const)
-                      .filter((valor) => !franjaVencida(valor))
-                      .map((valor) => ({ valor, etiqueta: ETIQUETA_FRANJA[valor] }))}
-                    valor={field.value}
-                    onCambiar={field.onChange}
-                  />
-                  <p className="text-sm text-texto-suave">
-                    {franjaVencida('TARDE')
-                      ? 'Por hoy ya no tenemos franjas. Elige otro día.'
-                      : `${AYUDA_FRANJA[field.value]}. La hora exacta la confirmamos por WhatsApp.`}
+          <Paso numero={2} titulo={trabajadores.length > 0 ? '¿Con quién y cuándo?' : '¿Qué día te queda bien?'}>
+            {trabajadores.length > 0 && (
+              <>
+                <SelectorProfesional
+                  trabajadores={trabajadores}
+                  valor={trabajadorId}
+                  onCambiar={(valor) => setValue('trabajadorId', valor)}
+                />
+                {errors.trabajadorId?.message && (
+                  <p role="alert" className="text-sm text-peligro">
+                    {errors.trabajadorId.message}
                   </p>
-                  {errors.franja?.message && (
-                    <p role="alert" className="text-sm text-peligro">
-                      {errors.franja.message}
-                    </p>
-                  )}
-                </div>
-              )}
-            />
+                )}
+              </>
+            )}
+            <div className="sm:max-w-xs">
+              <Input
+                etiqueta="Fecha"
+                type="date"
+                min={hoy}
+                max={maximo}
+                error={errors.fechaSolicitada?.message}
+                ayuda={`Hasta ${DIAS_MAXIMOS_ANTICIPACION} días de anticipación.`}
+                {...register('fechaSolicitada')}
+              />
             </div>
+            {avisoDia && (
+              <p role="status" className="rounded-control bg-acento-50 px-4 py-3 text-sm text-texto">
+                {avisoDia}
+              </p>
+            )}
           </Paso>
         </div>
         <div className={tarjeta}>
@@ -523,7 +535,9 @@ export function AgendarCita({ servicios, paquetes, whatsapp, seleccion }: Agenda
             <Dato etiqueta="Fecha">
               {fecha ? formatearFechaCalendario(fecha) : <span className="font-normal text-texto-suave">Por elegir</span>}
             </Dato>
-            <Dato etiqueta="Franja">{ETIQUETA_FRANJA[franja]}</Dato>
+            {trabajadores.length > 0 && (
+              <Dato etiqueta="Profesional">{profesional?.nombrePublico ?? 'El que esté disponible'}</Dato>
+            )}
             <Dato etiqueta="Mascota">
               {nombreMascota.trim() || <span className="font-normal text-texto-suave">Por escribir</span>}
             </Dato>
@@ -535,6 +549,9 @@ export function AgendarCita({ servicios, paquetes, whatsapp, seleccion }: Agenda
             </span>
           </div>
           <p className="text-sm text-texto-suave">Precio referencial: el final se confirma al ver a tu mascota.</p>
+          <p className="rounded-control bg-acento-50 px-3 py-2 text-sm text-texto">
+            Envías una solicitud: tu cita queda confirmada cuando te respondamos por WhatsApp.
+          </p>
           {errors.root?.message && <Alert tono="error">{errors.root.message}</Alert>}
           <Button type="submit" anchoCompleto cargando={isSubmitting} className="h-12 rounded-full text-base">
             Solicitar cita
