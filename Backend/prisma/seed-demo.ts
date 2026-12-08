@@ -11,6 +11,7 @@ import { CARPETA_IMAGENES_GALERIA } from '../src/config/multer.js';
 import { generarNombreImagen } from '../src/utils/archivos.js';
 import { inicioDeDiaNegocio } from '../src/utils/ordenes.js';
 import { calcularDescuento, diaAFecha, diaDeNegocio, textoPromocion } from '../src/utils/promociones.js';
+import { cargarGanadores } from './seed-demo-ganadores.js';
 import { ilustracionMascota, type EstiloMascota } from './seed-demo-imagenes.js';
 
 const ADMIN = { nombre: 'Camila Restrepo', correo: 'admin@demo.com', password: 'Admin-Demo-2026' };
@@ -38,6 +39,7 @@ async function vaciarTablas(): Promise<void> {
   // Orden seguro para las llaves foráneas.
   await prisma.$transaction([
     prisma.redencionFidelizacion.deleteMany(),
+    prisma.publicacionGanador.deleteMany(),
     prisma.ordenDetalle.deleteMany(),
     prisma.ordenServicio.deleteMany(),
     prisma.ventaDetalle.deleteMany(),
@@ -515,6 +517,7 @@ async function cargarDemo(): Promise<void> {
   }
 
   await cargarGaleria();
+  await cargarGanadores(prisma);
 }
 
 async function cargarGaleria(): Promise<void> {

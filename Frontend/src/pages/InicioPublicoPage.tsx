@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { EstadoConsulta } from '../components/EstadoConsulta';
+import { GanadoresPublicos } from '../features/publico/GanadoresPublicos';
 import { GaleriaPublica } from '../features/publico/GaleriaPublica';
 import { BotonWhatsappFlotante } from '../features/publico/BotonWhatsappFlotante';
 import { CatalogoProductos } from '../features/publico/CatalogoProductos';
@@ -31,6 +32,7 @@ function enlacesDisponibles(catalogo: CatalogoPublico | undefined): EnlaceSeccio
     { href: '#galeria', texto: 'Galería', visible: (catalogo?.galeria.length ?? 0) > 0 },
     { href: '#paquetes', texto: 'Paquetes', visible: (catalogo?.paquetes.length ?? 0) > 0 },
     { href: '#premios', texto: 'Tus premios', visible: true },
+    { href: '#ganadores', texto: 'Ganadores', visible: (catalogo?.ganadores.length ?? 0) > 0 },
     { href: '#servicios', texto: 'Servicios', visible: (catalogo?.servicios.length ?? 0) > 0 },
     { href: '#productos', texto: 'Productos', visible: (catalogo?.productos.length ?? 0) > 0 },
     { href: '#ubicacion', texto: 'Ubicación', visible: hayContacto },
@@ -94,6 +96,7 @@ export function InicioPublicoPage() {
             <OfertasPublicas promociones={catalogo.promociones} campanas={catalogo.campanas} />
             <PaquetesPublicos paquetes={catalogo.paquetes} />
             <ConsultorPremios />
+            <GanadoresPublicos ganadores={catalogo.ganadores} />
             <ServiciosPublicos servicios={catalogo.servicios} />
             <CatalogoProductos catalogo={catalogo} whatsapp={numeroWhatsapp} />
             <ContactoPublico negocio={catalogo.negocio} whatsapp={whatsapp} />

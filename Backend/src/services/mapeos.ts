@@ -8,13 +8,14 @@ import {
   type Producto,
   type Promocion,
   type PublicacionGaleria,
+  type PublicacionGanador,
   type TemperamentoMascota,
   type TipoDescuento,
   type TipoItemOrden,
   type TipoItemVenta,
   type Venta,
 } from '@prisma/client';
-import { URL_IMAGENES_CATALOGO, URL_IMAGENES_GALERIA } from '../config/multer.js';
+import { URL_IMAGENES_CATALOGO, URL_IMAGENES_GALERIA, URL_IMAGENES_GANADORES } from '../config/multer.js';
 import { analizarEnlaceVideo } from '../utils/enlaces.js';
 import { tipoPorExtension } from '../utils/archivos.js';
 import { calcularEdad, formatearFechaCalendario } from '../utils/edad.js';
@@ -725,5 +726,37 @@ export function mapearPublicacionGaleria(publicacion: PublicacionGaleria) {
         : publicacion.imagenAntesRuta !== null && publicacion.imagenDespuesRuta !== null,
     creadoEn: publicacion.creadoEn,
     actualizadoEn: publicacion.actualizadoEn,
+  };
+}
+
+// Lista pública del muro: sin campaña, orden, estados ni fechas internas.
+export function mapearGanadorPublico(ganador: PublicacionGanador) {
+  return {
+    id: ganador.id,
+    nombreGanador: ganador.nombreGanador,
+    nombreMascota: ganador.nombreMascota,
+    premio: ganador.premio,
+    categoriaPeriodo: ganador.categoriaPeriodo,
+    etiquetaPeriodo: ganador.etiquetaPeriodo,
+    mensaje: ganador.mensaje,
+    imagenUrl: ganador.imagenRuta ? `${URL_IMAGENES_GANADORES}/${ganador.imagenRuta}` : null,
+    fechaEntrega: fechaADia(ganador.fechaEntrega),
+  };
+}
+
+export function mapearGanador(ganador: PublicacionGanador) {
+  const visibleHasta = ganador.visibleHasta ? fechaADia(ganador.visibleHasta) : null;
+  return {
+    ...mapearGanadorPublico(ganador),
+    visibleHasta,
+    // Ya pasó su último día: sigue guardada, pero no sale en la página.
+    expirado: visibleHasta !== null && visibleHasta < diaDeNegocio(),
+    campanaId: ganador.campanaId,
+    autorizacionCliente: ganador.autorizacionCliente,
+    orden: ganador.orden,
+    visiblePublico: ganador.visiblePublico,
+    activo: ganador.activo,
+    creadoEn: ganador.creadoEn,
+    actualizadoEn: ganador.actualizadoEn,
   };
 }

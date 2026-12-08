@@ -397,6 +397,7 @@ model CampanaFidelizacion {
   creadoEn              DateTime             @default(now()) @map("creado_en")
 
   redenciones           RedencionFidelizacion[]
+  ganadores             PublicacionGanador[]
 
   @@map("campanas_fidelizacion")
 }
@@ -469,4 +470,40 @@ model PublicacionGaleria {
 
   @@index([orden])
   @@map("publicaciones_galeria")
+}
+
+enum CategoriaPeriodoGanador {
+  SEMANAL
+  MENSUAL
+  ANUAL
+  RETO
+}
+
+// Muro de ganadores: contenido público escrito a mano por el administrador. No se alimenta de la
+// tabla de propietarios.
+model PublicacionGanador {
+  id                  Int                     @id @default(autoincrement())
+  nombreGanador       String                  @map("nombre_ganador") @db.VarChar(80)
+  nombreMascota       String?                 @map("nombre_mascota") @db.VarChar(60)
+  premio              String                  @db.VarChar(255)
+  categoriaPeriodo    CategoriaPeriodoGanador @map("categoria_periodo")
+  etiquetaPeriodo     String?                 @map("etiqueta_periodo") @db.VarChar(60)
+  campanaId           Int?                    @map("campana_id")
+  mensaje             String?                 @db.VarChar(500)
+  imagenRuta          String?                 @map("imagen_ruta") @db.VarChar(255)
+  fechaEntrega        DateTime                @map("fecha_entrega") @db.Date
+  // El cliente autorizó publicar su nombre y foto.
+  autorizacionCliente Boolean                 @map("autorizacion_cliente")
+  // Último día (inclusive, hora de Colombia) en la página pública; null = sin límite.
+  visibleHasta        DateTime?               @map("visible_hasta") @db.Date
+  orden               Int                     @default(0)
+  visiblePublico      Boolean                 @default(true) @map("visible_publico")
+  activo              Boolean                 @default(true)
+  creadoEn            DateTime                @default(now()) @map("creado_en")
+  actualizadoEn       DateTime                @updatedAt @map("actualizado_en")
+
+  campana             CampanaFidelizacion?    @relation(fields: [campanaId], references: [id], onDelete: SetNull)
+
+  @@index([orden])
+  @@map("publicaciones_ganadores")
 }

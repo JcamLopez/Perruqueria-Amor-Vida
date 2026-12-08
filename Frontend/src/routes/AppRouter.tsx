@@ -34,6 +34,7 @@ const VentaDetallePage = lazy(() => import('../pages/panel/VentaDetallePage').th
 const VentaNuevaPage = lazy(() => import('../pages/panel/VentaNuevaPage').then((m) => ({ default: m.VentaNuevaPage })));
 const VentasPage = lazy(() => import('../pages/panel/VentasPage').then((m) => ({ default: m.VentasPage })));
 const GaleriaPage = lazy(() => import('../pages/panel/GaleriaPage').then((m) => ({ default: m.GaleriaPage })));
+const GanadoresPage = lazy(() => import('../pages/panel/GanadoresPage').then((m) => ({ default: m.GanadoresPage })));
 const DatosNegocioPage = lazy(() => import('../pages/panel/DatosNegocioPage').then((m) => ({ default: m.DatosNegocioPage })));
 
 const router = createBrowserRouter([
@@ -52,6 +53,14 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <RedirigirInicio /> },
       { path: 'inicio', element: <InicioPanelPage /> },
+      {
+        path: 'ganadores',
+        element: (
+          <ProtectedRoute permiso={PERMISOS.configuracionGestionar}>
+            <GanadoresPage />
+          </ProtectedRoute>
+        ),
+      },
       {
         path: 'galeria',
         element: (
