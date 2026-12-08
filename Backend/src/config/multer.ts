@@ -124,12 +124,23 @@ export const subidaImagenGaleria = multer({
   },
 });
 
+// ---------------------------------------------------------------------------
+// Muro de ganadores (contenido público del administrador)
+// ---------------------------------------------------------------------------
+
+// Misma validación y tamaño que la galería, en una carpeta pública propia (/uploads/ganadores).
+export const CARPETA_IMAGENES_GANADORES = join(CARPETA_PUBLICA, 'ganadores');
+export const URL_IMAGENES_GANADORES = '/uploads/ganadores';
+
+export const CAMPO_IMAGEN_GANADOR = 'imagen_ganador';
+
 // Tamaño máximo legible por campo de archivo, para los mensajes de error de multer.
 export const LIMITES_POR_CAMPO: Readonly<Record<string, string>> = {
   [CAMPO_ARCHIVO_CONSENTIMIENTO]: '5 MB',
   [CAMPO_IMAGEN_CATALOGO]: '2 MB',
   [CAMPO_FOTO]: '5 MB',
   [CAMPO_IMAGEN_GALERIA]: '5 MB',
+  [CAMPO_IMAGEN_GANADOR]: '5 MB',
 };
 
 // Recibe un único archivo en el campo indicado y deja registrado el campo esperado

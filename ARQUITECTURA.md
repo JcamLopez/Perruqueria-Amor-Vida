@@ -48,6 +48,7 @@ perruqueria-amor-y-vida/
 │   ├── uploads/
 │   │   ├── publico/catalogo/           # Imágenes visibles en la vitrina pública
 │   │   ├── publico/galeria/            # Fotos Antes/Después y portadas de video de la galería pública
+│   │   ├── publico/ganadores/            # Fotos del Muro de Ganadores
 │   │   └── privado/                    # NUNCA servido estáticamente
 │   │       ├── consentimientos/        # PDFs/fotos de consentimientos informados
 │   │       ├── fotos-mascotas/         # Foto de perfil de cada mascota
@@ -92,6 +93,7 @@ perruqueria-amor-y-vida/
     │   │   ├── roles/
     │   │   ├── configuracion/          # Datos públicos del negocio para vitrina y SEO local
     │   │   ├── galeria/                # CRUD de la galería pública (Antes/Después y videos)
+    │   │   ├── ganadores/              # CRUD del Muro de Ganadores
     │   │   └── publico/
     │   ├── hooks/                      # Custom hooks (useAuth, usePermiso, useDebounce, hooks de React Query por módulo)
     │   ├── layouts/                    # PublicLayout.tsx (navbar/footer vitrina) y PanelLayout.tsx (sidebar/menú móvil por permisos)
@@ -120,7 +122,7 @@ perruqueria-amor-y-vida/
 ## 4. Contrato de API REST (Endpoints Principales)
 
 * **Públicos (sin JWT):**
-  * `GET /api/publico/catalogo` — Servicios, paquetes, promociones vigentes, campañas, datos públicos del negocio (incluidas las redes sociales), productos con `visible_publico = true` y `activo = true`, y `galeria`: publicaciones activas, visibles y completas (Antes y Después solo con las dos fotos), en su `orden`, sin estados internos ni nombres de archivo.
+  * `GET /api/publico/catalogo` — Servicios, paquetes, promociones vigentes, campañas, datos públicos del negocio (incluidas las redes sociales), productos con `visible_publico = true` y `activo = true`, y `galeria`: publicaciones activas, visibles y completas (Antes y Después solo con las dos fotos), en su `orden`, sin estados internos ni nombres de archivo. También `ganadores`: máximo 12 publicaciones activas y visibles del Muro de Ganadores, por `orden` y `fechaEntrega` descendente.
   * `POST /api/publico/fidelizacion/consultar` — Recibe `{ documento }`, aplica `rate-limit` (10 consultas cada 10 minutos por IP; detrás de un proxy hay que configurar `trust proxy`), retorna únicamente primer nombre y avance/faltante en campañas activas y visibles al público.
   * `GET /sitemap.xml` — Sitemap dinámico con las rutas públicas indexables para Google.
 * **Datos del negocio (JWT + `configuracion.gestionar`):** `GET|PUT /api/negocio` (registro único de `configuracion_negocio`; WhatsApp en formato internacional; `instagramUrl`, `facebookUrl` y `tiktokUrl` opcionales, vacío = `null`, solo `https://` del dominio de cada red: `instagram.com`, `facebook.com`/`fb.com`, `tiktok.com`, validado en `Backend/src/utils/enlaces.ts`).
@@ -129,6 +131,11 @@ perruqueria-amor-y-vida/
   * `POST|DELETE /api/galeria/:id/imagen/:campo` con `campo` = `antes | despues` (Antes y Después) o `miniatura` (Video). Campo multipart `imagen_galeria`: `JPG`, `JPEG`, `PNG` o `WEBP` hasta 5 MB, firma binaria verificada, nombre generado y borrado del archivo anterior. Se guardan en `uploads/publico/galeria` y se sirven en `/uploads/galeria/...`.
   * Panel: `/panel/galeria` (crear, editar, mostrar/ocultar, activar, ordenar con flechas y eliminar). Las fotos se reducen en el navegador a máx. 1600 px antes de subirlas.
   * Página pública: sección `#galeria` con deslizador Antes/Después accesible (puntero y teclado) y videos: YouTube con fachada (portada de `i.ytimg.com`) que carga el iframe de `www.youtube-nocookie.com` solo al hacer clic; Instagram y TikTok se abren en pestaña nueva. Si el sitio se publica con CSP, permitir `frame-src https://www.youtube-nocookie.com` e `img-src https://i.ytimg.com`.
+* **Muro de Ganadores (JWT + `configuracion.gestionar`):** modelo `PublicacionGanador` (`publicaciones_ganadores`): `nombreGanador`, `nombreMascota`, `premio`, `categoriaPeriodo` (`SEMANAL | MENSUAL | ANUAL | RETO`), `etiquetaPeriodo`, `campanaId` (opcional, `SetNull`), `mensaje`, `imagenRuta`, `fechaEntrega` (no futura; por defecto hoy), `autorizacionCliente` (obligatoria al crear), `visibleHasta` (opcional; último día inclusive en la página según `America/Bogota`, no anterior a `fechaEntrega`; `null` = sin límite), `orden`, `visiblePublico` y `activo`. Se escribe a mano: nunca toma datos de propietarios.
+  * `GET|POST /api/ganadores`, `GET|PUT|DELETE /api/ganadores/:id` (borrado físico junto con su foto), `PATCH /:id/estado`, `PUT /api/ganadores/orden` y `POST|DELETE /:id/imagen` (campo `imagen_ganador`, misma validación de la galería, en `uploads/publico/ganadores`). Las publicaciones nuevas quedan de primeras.
+  * El catálogo público excluye las publicaciones cuya `visibleHasta` ya pasó (antes de aplicar el máximo de 12); siguen en el panel con `expirado: true`.
+  * La respuesta pública no incluye `campanaId`, estados, orden, `visibleHasta` ni fechas internas.
+  * Panel: `/panel/ganadores`. El selector de campaña solo aparece si el usuario también puede consultar fidelización. Página pública: sección `#ganadores` debajo de `#premios`; se oculta si no hay publicaciones.
 * **Autenticación:**
   * `POST /api/auth/login` — Valida credenciales (`bcrypt`), emite JWT (`jsonwebtoken`) y retorna perfil + lista de permisos del rol.
   * `GET /api/auth/me` — Verifica sesión actual y devuelve permisos actualizados.

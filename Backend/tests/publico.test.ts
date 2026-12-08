@@ -218,6 +218,21 @@ describe('catálogo público', () => {
     expect(shampoo.promocion).toEqual({ nombre: 'Dos por uno', tipoDescuento: 'DOS_POR_UNO', precioPromocional: null });
   });
 
+  it('retira los ganadores cuya fecha límite ya pasó, sin exponer la fecha', async () => {
+    const base = { premio: 'Premio', categoriaPeriodo: 'MENSUAL' as const, fechaEntrega: enDias(-10), autorizacionCliente: true };
+    await prisma.publicacionGanador.createMany({
+      data: [
+        { ...base, nombreGanador: 'Sin límite', orden: 1 },
+        { ...base, nombreGanador: 'Vence hoy', visibleHasta: enDias(0), orden: 2 },
+        { ...base, nombreGanador: 'Venció ayer', visibleHasta: enDias(-1), orden: 3 },
+      ],
+    });
+    const { ganadores } = await catalogo();
+    expect(ganadores.map((g: { nombreGanador: string }) => g.nombreGanador)).toEqual(['Sin límite', 'Vence hoy']);
+    expect(JSON.stringify(ganadores)).not.toMatch(/visibleHasta|expirado/);
+    expect(await prisma.publicacionGanador.count()).toBe(3);
+  });
+
   it('sirve el sitemap en la raíz', async () => {
     const respuesta = await request(app).get('/sitemap.xml');
     expect(respuesta.status).toBe(200);

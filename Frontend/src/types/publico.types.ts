@@ -1,3 +1,4 @@
+import type { GanadorPublico } from './ganadores.types';
 import type { PublicacionPublica } from './galeria.types';
 import type { AlcanceFidelizacion, EstadoProgreso, Periodicidad, TipoMeta } from './fidelizacion.types';
 import type { Negocio } from './negocio.types';
@@ -62,6 +63,7 @@ export interface CatalogoPublico {
   categorias: Array<{ id: number; nombre: string }>;
   productos: ProductoPublico[];
   galeria: PublicacionPublica[];
+  ganadores: GanadorPublico[];
 }
 
 export interface ProgresoPublico {

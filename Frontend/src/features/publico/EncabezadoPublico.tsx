@@ -41,7 +41,7 @@ export function EncabezadoPublico({ nombre, enlaces, whatsapp, sesionIniciada }:
     <Link
       to={sesionIniciada ? '/panel' : '/login'}
       rel="nofollow"
-      className="text-sm font-medium text-texto-suave transition-colors hover:text-marca-700"
+      className="text-sm font-medium whitespace-nowrap text-texto-suave transition-colors hover:text-marca-700"
     >
       {sesionIniciada ? 'Ir al panel' : 'Iniciar sesión'}
     </Link>
@@ -59,13 +59,13 @@ export function EncabezadoPublico({ nombre, enlaces, whatsapp, sesionIniciada }:
           <img src="/Logo.jpeg" alt={`Logo de ${nombre}`} width={739} height={249} className="h-10 w-auto sm:h-11" />
         </a>
 
-        <nav aria-label="Secciones de la página" className="hidden lg:block">
+        <nav aria-label="Secciones de la página" className="hidden xl:block">
           <ul className="flex items-center gap-1">
             {enlaces.map((enlace) => (
               <li key={enlace.href}>
                 <a
                   href={enlace.href}
-                  className="rounded-full px-3.5 py-2 text-sm font-semibold text-texto transition-colors hover:bg-marca-50 hover:text-marca-700"
+                  className="rounded-full px-2.5 py-2 text-sm font-semibold whitespace-nowrap text-texto transition-colors hover:bg-marca-50 hover:text-marca-700"
                 >
                   {enlace.texto}
                 </a>
@@ -95,7 +95,7 @@ export function EncabezadoPublico({ nombre, enlaces, whatsapp, sesionIniciada }:
             aria-controls={idMenu}
             aria-label={abierto ? 'Cerrar menú' : 'Abrir menú'}
             onClick={() => setAbierto((valor) => !valor)}
-            className="inline-flex size-10 items-center justify-center rounded-full text-texto transition-colors hover:bg-marca-50 lg:hidden"
+            className="inline-flex size-10 items-center justify-center rounded-full text-texto transition-colors hover:bg-marca-50 xl:hidden"
           >
             {abierto ? <X aria-hidden className="size-5" /> : <Menu aria-hidden className="size-5" />}
           </button>
@@ -106,7 +106,7 @@ export function EncabezadoPublico({ nombre, enlaces, whatsapp, sesionIniciada }:
         <nav
           id={idMenu}
           aria-label="Secciones de la página"
-          className="motion-safe:animate-aparecer border-t border-borde bg-superficie lg:hidden"
+          className="motion-safe:animate-aparecer border-t border-borde bg-superficie xl:hidden"
         >
           <ul className="mx-auto flex max-w-6xl flex-col px-4 py-3 sm:px-6">
             {enlaces.map((enlace) => (

@@ -14,6 +14,7 @@ import {
   mapearPromocionPublica,
 } from './mapeos.js';
 import { listarPublicacionesPublicas } from './galeria.service.js';
+import { listarGanadoresPublicos } from './ganadores.service.js';
 import { obtenerNegocio } from './negocio.service.js';
 
 const MENSAJE_SIN_RESULTADOS =
@@ -24,7 +25,7 @@ const PUBLICADO = { activo: true, visiblePublico: true } as const;
 
 export async function obtenerCatalogo(instante: Date = new Date()) {
   const { hoy } = limitesVencimiento(instante);
-  const [negocio, servicios, paquetes, productos, promociones, campanas, galeria] = await Promise.all([
+  const [negocio, servicios, paquetes, productos, promociones, campanas, galeria, ganadores] = await Promise.all([
     obtenerNegocio(),
     prisma.servicio.findMany({ where: PUBLICADO, orderBy: { nombre: 'asc' } }),
     // Un paquete con algún servicio inactivo no se puede vender, así que no se publica.
@@ -46,6 +47,7 @@ export async function obtenerCatalogo(instante: Date = new Date()) {
     prisma.campanaFidelizacion.findMany({ where: PUBLICADO, orderBy: [{ creadoEn: 'asc' }, { id: 'asc' }] }),
     // Galería pública (contenido explícito del administrador, nunca fotos privadas de mascotas).
     listarPublicacionesPublicas(),
+    listarGanadoresPublicos(),
   ]);
 
   const publicados: Record<TipoItemVenta, Map<number, string>> = {
@@ -101,6 +103,7 @@ export async function obtenerCatalogo(instante: Date = new Date()) {
       .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
     productos: productos.map((p) => mapearProductoPublico(p, mejorPromocion('PRODUCTO', p.id, p.precioVenta))),
     galeria,
+    ganadores,
   };
 }
 
