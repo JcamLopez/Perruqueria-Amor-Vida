@@ -11,6 +11,8 @@ const CLAVES_BASE = ['roles.gestionar', 'usuarios.gestionar', 'catalogo.ver'] as
 // Vacía las tablas en orden seguro para llaves foráneas. Solo se ejecuta contra la BD de pruebas.
 export async function limpiarBaseDeDatos(): Promise<void> {
   await prisma.redencionFidelizacion.deleteMany();
+  await prisma.citaServicio.deleteMany();
+  await prisma.cita.deleteMany();
   await prisma.ordenDetalle.deleteMany();
   await prisma.ordenServicio.deleteMany();
   await prisma.ventaDetalle.deleteMany();

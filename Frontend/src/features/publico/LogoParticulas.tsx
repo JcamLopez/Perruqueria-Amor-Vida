@@ -202,7 +202,7 @@ export function LogoParticulas({ alt }: { alt: string }) {
         alt={alt}
         width={739}
         height={249}
-        className="h-auto w-full transition-opacity duration-500 group-data-[modo=particulas]/logo:opacity-0"
+        className="h-auto w-full [clip-path:inset(0_4%)] transition-opacity duration-500 group-data-[modo=particulas]/logo:opacity-0"
       />
       <canvas
         ref={lienzo}

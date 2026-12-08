@@ -19,10 +19,12 @@ import {
 import { useToast } from '../../hooks/useToast';
 import { ordenSchema, type OrdenFormulario as Valores } from '../../schemas/ordenes.schema';
 import { extraerMensajeError } from '../../services/api';
+import type { Cita } from '../../types/citas.types';
 import type { CotizarPayload, ItemOrdenPayload, Orden, TipoItemOrden } from '../../types/ordenes.types';
 import { aEntradaFechaHora, deEntradaFechaHora } from '../../utils/fechas';
 import { claveItem, type ItemConocido } from '../../utils/ordenes';
 import { AlertaBravo } from '../mascotas/AlertaBravo';
+import { AvisoCitaOrden } from './AvisoCitaOrden';
 import { AvisoConsentimiento } from './AvisoConsentimiento';
 import { LineaEditor } from './LineaEditor';
 import { ResumenTotales } from './ResumenTotales';
@@ -34,7 +36,25 @@ const LONGITUD_OBSERVACIONES = 2000;
 const aPayload = (items: Valores['items']): ItemOrdenPayload[] =>
   items.map(({ tipo, itemId, cantidad, promocionId }) => ({ tipo, id: itemId, cantidad, promocionId }));
 
-function valoresIniciales(orden: Orden | null): Valores {
+// Ítems que pidió el cliente al agendar (los que aún existen en el catálogo).
+function itemsDeCita(cita: Cita): Valores['items'] {
+  if (cita.paqueteId !== null) return [{ tipo: 'PAQUETE', itemId: cita.paqueteId, cantidad: 1, promocionId: null }];
+  return cita.serviciosDetalle.flatMap((servicio) =>
+    servicio.servicioId === null
+      ? []
+      : [{ tipo: 'SERVICIO' as const, itemId: servicio.servicioId, cantidad: 1, promocionId: null }],
+  );
+}
+
+function valoresIniciales(orden: Orden | null, cita: Cita | null): Valores {
+  if (!orden && cita) {
+    return {
+      mascotaId: null,
+      fechaAtencion: aEntradaFechaHora(new Date()),
+      observaciones: cita.observaciones ?? '',
+      items: itemsDeCita(cita),
+    };
+  }
   return {
     mascotaId: orden?.mascota.id ?? null,
     fechaAtencion: aEntradaFechaHora(orden ? new Date(orden.fechaAtencion) : new Date()),
@@ -49,13 +69,13 @@ function valoresIniciales(orden: Orden | null): Valores {
   };
 }
 
-// null = crear; una orden = editarla (la mascota no cambia).
-export function OrdenFormulario({ orden }: { orden: Orden | null }) {
+// null = crear; una orden = editarla (la mascota no cambia). Con cita: nace de una solicitud pública.
+export function OrdenFormulario({ orden, cita = null }: { orden: Orden | null; cita?: Cita | null }) {
   const toast = useToast();
   const navegar = useNavigate();
   const crear = useCrearOrden();
   const actualizar = useActualizarOrden();
-  const iniciales = useMemo(() => valoresIniciales(orden), []);
+  const iniciales = useMemo(() => valoresIniciales(orden, cita), []);
 
   const {
     register,
@@ -125,6 +145,7 @@ export function OrdenFormulario({ orden }: { orden: Orden | null }) {
           ...comunes,
           mascotaId: datos.mascotaId ?? 0,
           fechaAtencion: fechaParaEnviar,
+          ...(cita ? { citaId: cita.id } : {}),
         });
         toast.exito('Orden registrada');
         void navegar(`/panel/ordenes/${creada.id}`, { replace: true });
@@ -141,6 +162,7 @@ export function OrdenFormulario({ orden }: { orden: Orden | null }) {
       <div className="flex min-w-0 flex-col gap-6">
         <Card className="flex flex-col gap-4 p-5">
           <h2 className="text-base font-bold text-texto">Atención</h2>
+          {!orden && cita && <AvisoCitaOrden cita={cita} />}
           {orden ? (
             <p className="text-texto">
               <span className="font-semibold">{orden.mascota.nombre}</span> · {orden.propietario.nombreCompleto} ·

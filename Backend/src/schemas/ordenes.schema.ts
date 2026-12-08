@@ -50,6 +50,8 @@ export const crearOrdenSchema = z.strictObject(
     fechaAtencion: fechaAtencionSchema.optional(),
     observaciones: observacionesSchema,
     items: itemsSchema,
+    // Cita de la que nace la orden: queda vinculada y atendida.
+    citaId: idSchema('La cita no es válida').optional(),
   },
   { error: errorObjetoEstricto },
 );

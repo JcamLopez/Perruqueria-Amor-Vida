@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { Navigate, useLocation } from 'react-router-dom';
 import { EstadoConsulta } from '../components/EstadoConsulta';
 import { GanadoresPublicos } from '../features/publico/GanadoresPublicos';
 import { GaleriaPublica } from '../features/publico/GaleriaPublica';
@@ -43,6 +44,7 @@ function enlacesDisponibles(catalogo: CatalogoPublico | undefined): EnlaceSeccio
 
 export function InicioPublicoPage() {
   const { usuario } = useAuth();
+  const { hash } = useLocation();
   const consulta = useCatalogoPublico();
   const catalogo = consulta.data;
   const negocio = catalogo?.negocio;
@@ -50,6 +52,7 @@ export function InicioPublicoPage() {
   const numeroWhatsapp = negocio?.whatsapp ?? null;
   const whatsapp = numeroWhatsapp ? enlaceWhatsapp(numeroWhatsapp, MENSAJE_AGENDAR) : null;
   const enlaces = enlacesDisponibles(catalogo);
+  const hayAgenda = (catalogo?.servicios.length ?? 0) + (catalogo?.paquetes.length ?? 0) > 0;
 
   // Desplazamiento suave hacia las secciones, solo mientras se ve esta página.
   useEffect(() => {
@@ -58,10 +61,19 @@ export function InicioPublicoPage() {
     return () => raiz.classList.remove('motion-safe:scroll-smooth');
   }, []);
 
+  // Enlaces antiguos a la sección que ahora es una vista propia.
+  if (hash === '#agendar') return <Navigate to="/agendar" replace />;
+
   return (
     <div className="min-h-dvh bg-superficie">
       <MetaPublica negocio={negocio} servicios={catalogo?.servicios ?? []} />
-      <EncabezadoPublico nombre={nombre} enlaces={enlaces} whatsapp={whatsapp} sesionIniciada={usuario !== null} />
+      <EncabezadoPublico
+        nombre={nombre}
+        enlaces={enlaces}
+        whatsapp={whatsapp}
+        agendar={hayAgenda}
+        sesionIniciada={usuario !== null}
+      />
 
       <main id="inicio" className="scroll-mt-16">
         <PortadaPublica
@@ -69,7 +81,7 @@ export function InicioPublicoPage() {
           ciudad={negocio?.ciudad ?? null}
           descripcion={negocio?.descripcionSeo ?? null}
           catalogo={catalogo}
-          whatsapp={whatsapp}
+          agendar={hayAgenda}
         />
 
         {/* Recorrido: lo más visual y emocional arriba; lo que el cliente ya venía buscando, después. */}

@@ -9,6 +9,7 @@ import { RedirigirInicio } from './RedirigirInicio';
 import { SoloInvitadoRoute } from './SoloInvitadoRoute';
 
 // El panel y el login se cargan solo cuando se visitan: la página pública queda liviana.
+const PaginaAgendar = lazy(() => import('../pages/PaginaAgendar').then((m) => ({ default: m.PaginaAgendar })));
 const PanelLayout = lazy(() => import('../layouts/PanelLayout').then((m) => ({ default: m.PanelLayout })));
 const LoginPage = lazy(() => import('../pages/LoginPage').then((m) => ({ default: m.LoginPage })));
 const CategoriasPage = lazy(() => import('../pages/panel/CategoriasPage').then((m) => ({ default: m.CategoriasPage })));
@@ -20,6 +21,7 @@ const InicioPanelPage = lazy(() => import('../pages/panel/InicioPanelPage').then
 const MascotaFichaPage = lazy(() => import('../pages/panel/MascotaFichaPage').then((m) => ({ default: m.MascotaFichaPage })));
 const MascotasPage = lazy(() => import('../pages/panel/MascotasPage').then((m) => ({ default: m.MascotasPage })));
 const OrdenDetallePage = lazy(() => import('../pages/panel/OrdenDetallePage').then((m) => ({ default: m.OrdenDetallePage })));
+const CitasPage = lazy(() => import('../pages/panel/CitasPage').then((m) => ({ default: m.CitasPage })));
 const OrdenesPage = lazy(() => import('../pages/panel/OrdenesPage').then((m) => ({ default: m.OrdenesPage })));
 const OrdenFormPage = lazy(() => import('../pages/panel/OrdenFormPage').then((m) => ({ default: m.OrdenFormPage })));
 const PaquetesPage = lazy(() => import('../pages/panel/PaquetesPage').then((m) => ({ default: m.PaquetesPage })));
@@ -39,6 +41,7 @@ const DatosNegocioPage = lazy(() => import('../pages/panel/DatosNegocioPage').th
 
 const router = createBrowserRouter([
   { path: '/', element: <InicioPublicoPage /> },
+  { path: '/agendar', element: <PaginaAgendar /> },
   {
     element: <SoloInvitadoRoute />,
     children: [{ path: '/login', element: <LoginPage /> }],
@@ -130,6 +133,14 @@ const router = createBrowserRouter([
         element: (
           <ProtectedRoute permiso={PERMISOS.mascotasGestionar}>
             <MascotaFichaPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'citas',
+        element: (
+          <ProtectedRoute permiso={PERMISOS.citasGestionar}>
+            <CitasPage />
           </ProtectedRoute>
         ),
       },

@@ -11,6 +11,7 @@ import { CARPETA_IMAGENES_GALERIA } from '../src/config/multer.js';
 import { generarNombreImagen } from '../src/utils/archivos.js';
 import { inicioDeDiaNegocio } from '../src/utils/ordenes.js';
 import { calcularDescuento, diaAFecha, diaDeNegocio, textoPromocion } from '../src/utils/promociones.js';
+import { cargarCitas } from './seed-demo-citas.js';
 import { cargarGanadores } from './seed-demo-ganadores.js';
 import { ilustracionMascota, type EstiloMascota } from './seed-demo-imagenes.js';
 
@@ -40,6 +41,8 @@ async function vaciarTablas(): Promise<void> {
   await prisma.$transaction([
     prisma.redencionFidelizacion.deleteMany(),
     prisma.publicacionGanador.deleteMany(),
+    prisma.citaServicio.deleteMany(),
+    prisma.cita.deleteMany(),
     prisma.ordenDetalle.deleteMany(),
     prisma.ordenServicio.deleteMany(),
     prisma.ventaDetalle.deleteMany(),
@@ -518,6 +521,7 @@ async function cargarDemo(): Promise<void> {
 
   await cargarGaleria();
   await cargarGanadores(prisma);
+  await cargarCitas(prisma);
 }
 
 async function cargarGaleria(): Promise<void> {

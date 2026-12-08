@@ -19,3 +19,22 @@ export const limitarConsultaPublica = rateLimit({
     next(new DemasiadasSolicitudesError('Has hecho demasiadas consultas. Espera unos minutos e inténtalo de nuevo.'));
   },
 });
+
+// Solicitudes de cita desde la página pública: cupo propio por IP, separado del consultor.
+export const CITAS_POR_VENTANA = 5;
+export const almacenCitasPublicas = new MemoryStore();
+
+export const limitarCitasPublicas = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: CITAS_POR_VENTANA,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  store: almacenCitasPublicas,
+  handler: (_req, _res, next) => {
+    next(
+      new DemasiadasSolicitudesError(
+        'Ya enviaste varias solicitudes. Espera un rato o escríbenos por WhatsApp para agendar.',
+      ),
+    );
+  },
+});

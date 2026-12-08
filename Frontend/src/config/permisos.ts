@@ -5,6 +5,7 @@ export const PERMISOS = {
   propietariosGestionar: 'propietarios.gestionar',
   mascotasGestionar: 'mascotas.gestionar',
   ordenesGestionar: 'ordenes.gestionar',
+  citasGestionar: 'citas.gestionar',
   catalogoVer: 'catalogo.ver',
   serviciosGestionar: 'servicios.gestionar',
   paquetesGestionar: 'paquetes.gestionar',
