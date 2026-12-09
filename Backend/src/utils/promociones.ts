@@ -128,3 +128,25 @@ export function calcularDescuento(
   const descuento = Prisma.Decimal.min(bruto, subtotal);
   return { subtotal, descuento, total: subtotal.minus(descuento) };
 }
+
+// La promoción que más rebaja una unidad; si ninguna rebaja el precio (2x1), la primera que lo cubre.
+// `vigentes` ya viene filtrado por vigencia.
+export function mejorPromocionDeItem(
+  vigentes: ReadonlyArray<PromocionEvaluable & { nombre: string }>,
+  tipo: ItemEvaluable['tipo'],
+  id: number,
+  precio: Prisma.Decimal,
+) {
+  let mejor: { promocion: (typeof vigentes)[number]; total: Prisma.Decimal } | null = null;
+  for (const promocion of vigentes) {
+    if (!cubreItem(promocion, { tipo, id })) continue;
+    const { total } = calcularDescuento(promocion, precio, 1);
+    if (!mejor || total.lessThan(mejor.total)) mejor = { promocion, total };
+  }
+  if (!mejor) return null;
+  return {
+    nombre: mejor.promocion.nombre,
+    tipoDescuento: mejor.promocion.tipoDescuento,
+    precioPromocional: mejor.total.lessThan(precio) ? mejor.total.toNumber() : null,
+  };
+}

@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { GestorFotos, type FotoPendiente } from '../../components/GestorFotos';
 import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
 import { Checkbox } from '../../components/ui/Checkbox';
@@ -25,7 +26,6 @@ import { ETIQUETA_ESPECIE, ETIQUETA_SEXO, MAXIMO_FOTOS_ADOPCION } from '../../ut
 import { ETIQUETA_TAMANO } from '../../utils/citas';
 import { aplicarErroresServidor } from '../../utils/erroresFormulario';
 import { comprimirFoto, validarFoto } from '../../utils/fotos';
-import { FotosAnimal, type FotoPendiente } from './FotosAnimal';
 
 const CAMPOS = ['nombre', 'especie', 'tamano', 'sexo', 'edadAproximada', 'raza', 'descripcion'] as const;
 
@@ -226,7 +226,11 @@ export function AnimalFormModal({ animalId, onCerrar }: AnimalFormModalProps) {
       </form>
 
       <div className="mt-6 border-t border-borde pt-5">
-        <FotosAnimal
+        <GestorFotos
+          titulo="Fotos"
+          ayuda="La primera es la portada. JPG, PNG o WEBP hasta 5 MB."
+          maximo={MAXIMO_FOTOS_ADOPCION}
+          conPortada
           guardadas={guardadas}
           pendientes={pendientes}
           ocupado={trabajando || reordenar.isPending || quitar.isPending}

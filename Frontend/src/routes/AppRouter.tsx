@@ -11,6 +11,9 @@ import { SoloInvitadoRoute } from './SoloInvitadoRoute';
 // El panel y el login se cargan solo cuando se visitan: la página pública queda liviana.
 const PaginaAgendar = lazy(() => import('../pages/PaginaAgendar').then((m) => ({ default: m.PaginaAgendar })));
 const PaginaAdopcion = lazy(() => import('../pages/PaginaAdopcion').then((m) => ({ default: m.PaginaAdopcion })));
+const PaginaNoticias = lazy(() => import('../pages/PaginaNoticias').then((m) => ({ default: m.PaginaNoticias })));
+const PaginaNoticia = lazy(() => import('../pages/PaginaNoticia').then((m) => ({ default: m.PaginaNoticia })));
+const NoticiasPage = lazy(() => import('../pages/panel/NoticiasPage').then((m) => ({ default: m.NoticiasPage })));
 const PanelLayout = lazy(() => import('../layouts/PanelLayout').then((m) => ({ default: m.PanelLayout })));
 const LoginPage = lazy(() => import('../pages/LoginPage').then((m) => ({ default: m.LoginPage })));
 const AdopcionPage = lazy(() => import('../pages/panel/AdopcionPage').then((m) => ({ default: m.AdopcionPage })));
@@ -48,6 +51,8 @@ const router = createBrowserRouter([
   { path: '/', element: <InicioPublicoPage /> },
   { path: '/agendar', element: <PaginaAgendar /> },
   { path: '/adopcion', element: <PaginaAdopcion /> },
+  { path: '/noticias', element: <PaginaNoticias /> },
+  { path: '/noticias/:slug', element: <PaginaNoticia /> },
   {
     element: <SoloInvitadoRoute />,
     children: [{ path: '/login', element: <LoginPage /> }],
@@ -62,6 +67,14 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <RedirigirInicio /> },
       { path: 'inicio', element: <InicioPanelPage /> },
+      {
+        path: 'noticias',
+        element: (
+          <ProtectedRoute permiso={PERMISOS.configuracionGestionar}>
+            <NoticiasPage />
+          </ProtectedRoute>
+        ),
+      },
       {
         path: 'adopcion',
         element: (

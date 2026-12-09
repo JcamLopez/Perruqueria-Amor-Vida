@@ -10,7 +10,7 @@ interface MetaPublicaProps {
   negocio: Negocio | undefined;
   servicios: ItemPublico[];
   // Para vistas distintas de la portada: título propio (antecede al nombre), descripción y ruta canónica.
-  pagina?: { titulo: string; descripcion: string; ruta: string };
+  pagina?: { titulo: string; descripcion: string; ruta: string; imagen?: string; tipo?: 'article' };
 }
 
 // Metadatos y datos estructurados de la vista pública. React 19 eleva <title>, <meta> y <link> al <head>.
@@ -28,7 +28,8 @@ export function MetaPublica({ negocio, servicios, pagina }: MetaPublicaProps) {
   const descripcion = pagina?.descripcion ?? negocio?.descripcionSeo ?? DESCRIPCION_POR_DEFECTO;
   const sitio = `${window.location.origin}/`;
   const url = `${window.location.origin}${pagina?.ruta ?? '/'}`;
-  const imagen = `${window.location.origin}/Logo.jpeg`;
+  const logo = `${window.location.origin}/Logo.jpeg`;
+  const imagen = pagina?.imagen ?? logo;
   const redes = [negocio?.instagramUrl, negocio?.facebookUrl, negocio?.tiktokUrl].filter(
     (url): url is string => Boolean(url),
   );
@@ -39,7 +40,7 @@ export function MetaPublica({ negocio, servicios, pagina }: MetaPublicaProps) {
     name: nombre,
     description: negocio?.descripcionSeo ?? DESCRIPCION_POR_DEFECTO,
     url: sitio,
-    image: imagen,
+    image: logo,
     ...(negocio?.telefono || negocio?.whatsapp ? { telephone: negocio.telefono ?? `+${negocio.whatsapp}` } : {}),
     ...(negocio?.direccion || ciudad
       ? {
@@ -75,7 +76,7 @@ export function MetaPublica({ negocio, servicios, pagina }: MetaPublicaProps) {
       <title>{titulo}</title>
       <meta name="description" content={descripcion} />
       <link rel="canonical" href={url} />
-      <meta property="og:type" content="website" />
+      <meta property="og:type" content={pagina?.tipo ?? 'website'} />
       <meta property="og:locale" content="es_CO" />
       <meta property="og:title" content={titulo} />
       <meta property="og:description" content={descripcion} />

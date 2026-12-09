@@ -6,10 +6,15 @@ import { cn } from '../../utils/cn';
 import type { PublicacionPublica } from '../../types/galeria.types';
 import { embebidoYoutube, NOMBRE_PLATAFORMA, portadaYoutube } from '../../utils/enlaces';
 
+export type VideoMostrable = Pick<
+  PublicacionPublica,
+  'titulo' | 'descripcion' | 'videoUrl' | 'plataforma' | 'youtubeId' | 'vertical' | 'miniaturaUrl'
+>;
+
 const ICONO_PLATAFORMA = { YOUTUBE: IconoYoutube, INSTAGRAM: IconoInstagram, TIKTOK: IconoTiktok } as const;
 
 // YouTube: fachada con portada y el reproductor sin cookies solo al hacer clic.
-function ReproductorYoutube({ publicacion, youtubeId }: { publicacion: PublicacionPublica; youtubeId: string }) {
+function ReproductorYoutube({ publicacion, youtubeId }: { publicacion: VideoMostrable; youtubeId: string }) {
   const [reproduciendo, setReproduciendo] = useState(false);
   const portada = publicacion.miniaturaUrl ? urlArchivoPublico(publicacion.miniaturaUrl) : portadaYoutube(youtubeId);
 
@@ -53,7 +58,7 @@ function ReproductorYoutube({ publicacion, youtubeId }: { publicacion: Publicaci
 }
 
 // Instagram y TikTok bloquean la reproducción incrustada en muchos celulares: se abren en su app o pestaña.
-function PortadaExterna({ publicacion }: { publicacion: PublicacionPublica }) {
+function PortadaExterna({ publicacion }: { publicacion: VideoMostrable }) {
   const Icono = publicacion.plataforma ? ICONO_PLATAFORMA[publicacion.plataforma] : Play;
   return (
     <a
@@ -90,7 +95,13 @@ function PortadaExterna({ publicacion }: { publicacion: PublicacionPublica }) {
   );
 }
 
-export function TarjetaVideo({ publicacion }: { publicacion: PublicacionPublica }) {
+export function TarjetaVideo({
+  publicacion,
+  nivel: Titulo = 'h3',
+}: {
+  publicacion: VideoMostrable;
+  nivel?: 'h2' | 'h3';
+}) {
   const plataforma = publicacion.plataforma;
   if (!plataforma || !publicacion.videoUrl) return null;
   const nombrePlataforma = NOMBRE_PLATAFORMA[plataforma];
@@ -112,7 +123,7 @@ export function TarjetaVideo({ publicacion }: { publicacion: PublicacionPublica 
           <Icono className="size-4" />
           {plataforma === 'YOUTUBE' && publicacion.vertical ? 'YouTube Shorts' : nombrePlataforma}
         </p>
-        <h3 className="text-lg leading-snug font-bold text-texto">{publicacion.titulo}</h3>
+        <Titulo className="text-lg leading-snug font-bold text-texto">{publicacion.titulo}</Titulo>
         {publicacion.descripcion && <p className="text-sm text-texto-suave">{publicacion.descripcion}</p>}
         {!esYoutube && (
           <a

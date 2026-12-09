@@ -1,4 +1,4 @@
-import {
+import { ImagenNoticia, Noticia,
   Prisma,
   type CampanaFidelizacion,
   type CategoriaProducto,
@@ -18,7 +18,7 @@ import {
 import {
   URL_IMAGENES_CATALOGO,
   URL_IMAGENES_GALERIA,
-  URL_IMAGENES_ADOPCION, URL_IMAGENES_GANADORES,
+  URL_IMAGENES_ADOPCION, URL_IMAGENES_NOTICIAS, URL_IMAGENES_GANADORES,
   URL_IMAGENES_TRABAJADORES,
 } from '../config/multer.js';
 import { analizarEnlaceVideo } from '../utils/enlaces.js';
@@ -928,3 +928,25 @@ export function mapearAnimalAdopcion(animal: AnimalConFotos) {
     actualizadoEn: animal.actualizadoEn,
   };
 }
+
+export const urlPortadaNoticia = (ruta: string | null) => (ruta ? `${URL_IMAGENES_NOTICIAS}/${ruta}` : null);
+
+// Tarjeta pública: sin id, orden, estados, rutas internas ni relaciones.
+// Imagen: portada, si no la miniatura de YouTube, si no la primera foto adicional.
+export function mapearNoticiaResumen(noticia: Noticia & { imagenes: ImagenNoticia[] }) {
+  const youtubeId = datosVideo(noticia.videoUrl).youtubeId;
+  const primera = noticia.imagenes[0]?.ruta ?? null;
+  return {
+    slug: noticia.slug,
+    titulo: noticia.titulo,
+    resumen: noticia.resumen,
+    imagenUrl: urlPortadaNoticia(noticia.imagenRuta ?? (youtubeId ? null : primera)),
+    youtubeId: noticia.imagenRuta ? null : youtubeId,
+    fechaPublicacion: fechaADia(noticia.fechaPublicacion),
+  };
+}
+
+export const videoPublicoNoticia = (videoUrl: string | null) => {
+  const video = datosVideo(videoUrl);
+  return video.videoUrl ? video : null;
+};

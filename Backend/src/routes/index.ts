@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { adopcionRouter } from './adopcion.routes.js';
+import { noticiasRouter } from './noticias.routes.js';
 import { authRouter } from './auth.routes.js';
 import { categoriasProductosRouter } from './categorias-productos.routes.js';
 import { fidelizacionRouter } from './fidelizacion.routes.js';
@@ -34,6 +35,7 @@ apiRouter.use('/trabajadores', trabajadoresRouter);
 apiRouter.use('/galeria', galeriaRouter);
 apiRouter.use('/ganadores', ganadoresRouter);
 apiRouter.use('/adopcion', adopcionRouter);
+apiRouter.use('/noticias', noticiasRouter);
 apiRouter.use('/auth', authRouter);
 apiRouter.use('/permisos', permisosRouter);
 apiRouter.use('/roles', rolesRouter);

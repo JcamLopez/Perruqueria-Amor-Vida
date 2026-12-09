@@ -7,6 +7,8 @@ import { EnlaceNavegacion } from './EnlaceNavegacion';
 export interface EnlaceSeccion {
   href: string;
   texto: string;
+  // No cabe en la barra de escritorio: solo menú móvil y pie de página.
+  soloMenu?: boolean;
 }
 
 interface EncabezadoPublicoProps {
@@ -64,7 +66,7 @@ export function EncabezadoPublico({ nombre, enlaces, whatsapp, agendar, sesionIn
 
         <nav aria-label="Secciones de la página" className="hidden xl:block">
           <ul className="flex items-center gap-1">
-            {enlaces.map((enlace) => (
+            {enlaces.filter((enlace) => !enlace.soloMenu).map((enlace) => (
               <li key={enlace.href}>
                 <EnlaceNavegacion
                   href={enlace.href}

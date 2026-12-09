@@ -18,7 +18,7 @@ const descripcionSchema = z
   .nullish()
   .transform((valor) => valor || null);
 
-const videoUrlSchema = z
+export const videoUrlSchema = z
   .string({ error: 'El enlace del video es obligatorio' })
   .trim()
   .max(500, { error: 'El enlace no puede superar 500 caracteres' })
