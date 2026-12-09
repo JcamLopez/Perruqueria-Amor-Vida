@@ -143,6 +143,15 @@ export const URL_IMAGENES_TRABAJADORES = '/uploads/trabajadores';
 
 export const CAMPO_FOTO_TRABAJADOR = 'foto_trabajador';
 
+// ---------------------------------------------------------------------------
+// Fotos públicas de animales en adopción
+// ---------------------------------------------------------------------------
+
+export const CARPETA_IMAGENES_ADOPCION = join(CARPETA_PUBLICA, 'adopcion');
+export const URL_IMAGENES_ADOPCION = '/uploads/adopcion';
+
+export const CAMPO_FOTO_ADOPCION = 'foto_adopcion';
+
 // Tamaño máximo legible por campo de archivo, para los mensajes de error de multer.
 export const LIMITES_POR_CAMPO: Readonly<Record<string, string>> = {
   [CAMPO_ARCHIVO_CONSENTIMIENTO]: '5 MB',
@@ -151,6 +160,7 @@ export const LIMITES_POR_CAMPO: Readonly<Record<string, string>> = {
   [CAMPO_IMAGEN_GALERIA]: '5 MB',
   [CAMPO_IMAGEN_GANADOR]: '5 MB',
   [CAMPO_FOTO_TRABAJADOR]: '5 MB',
+  [CAMPO_FOTO_ADOPCION]: '5 MB',
 };
 
 // Recibe un único archivo en el campo indicado y deja registrado el campo esperado

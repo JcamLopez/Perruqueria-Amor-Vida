@@ -49,6 +49,7 @@ perruqueria-amor-y-vida/
 │   │   ├── publico/catalogo/           # Imágenes visibles en la vitrina pública
 │   │   ├── publico/galeria/            # Fotos Antes/Después y portadas de video de la galería pública
 │   │   ├── publico/ganadores/            # Fotos del Muro de Ganadores
+│   │   ├── publico/adopcion/             # Fotos de animales en adopción
 │   │   └── privado/                    # NUNCA servido estáticamente
 │   │       ├── consentimientos/        # PDFs/fotos de consentimientos informados
 │   │       ├── fotos-mascotas/         # Foto de perfil de cada mascota
@@ -94,7 +95,8 @@ perruqueria-amor-y-vida/
     │   │   ├── configuracion/          # Datos públicos del negocio para vitrina y SEO local
     │   │   ├── galeria/                # CRUD de la galería pública (Antes/Después y videos)
     │   │   ├── ganadores/              # CRUD del Muro de Ganadores
-    │   │   ├── citas/                  # Gestión de solicitudes de cita (tarjetas, confirmar/reprogramar/asignar profesional)
+    │   │   ├── adopcion/               # Tarjetas y formulario de Adopción
+    │   │   ├── citas/                  # Gestión de solicitudes de cita (tarjetas, confirmar, cancelar y marcar atendida)
     │   │   ├── trabajadores/           # Equipo: formulario de trabajador y editor de horario semanal
     │   │   └── publico/
     │   ├── hooks/                      # Custom hooks (useAuth, usePermiso, useDebounce, hooks de React Query por módulo)
@@ -140,6 +142,11 @@ perruqueria-amor-y-vida/
   * El catálogo público excluye las publicaciones cuya `visibleHasta` ya pasó (antes de aplicar el máximo de 12); siguen en el panel con `expirado: true`.
   * La respuesta pública no incluye `campanaId`, estados, orden, `visibleHasta` ni fechas internas.
   * Panel: `/panel/ganadores`. El selector de campaña solo aparece si el usuario también puede consultar fidelización. Página pública: sección `#ganadores` debajo de `#premios`; se oculta si no hay publicaciones.
+* **Adopción de animales (JWT + `configuracion.gestionar`):** vitrina informativa, sin solicitudes ni reservas en la web. Modelos `AnimalAdopcion` (`animales_adopcion`, separado de `Mascota`; reutiliza `Especie` y `TamanoMascota`; `estado` `DISPONIBLE | ADOPTADO`) y `FotoAdopcion` (`fotos_adopcion`, la de menor `orden` es la portada).
+  * `GET|POST /api/adopcion`, `GET|PUT|DELETE /api/adopcion/:id`, `PATCH /:id/estado` (`estado`, `visiblePublico`, `activo`) y `PUT /api/adopcion/orden`. El borrado es físico y elimina todos los archivos del animal.
+  * Fotos: `POST /:id/fotos` (campo `foto_adopcion`, una por petición, máximo 5; JPG/PNG/WEBP hasta 5 MB con firma binaria), `PUT /:id/fotos/orden` y `DELETE /:id/fotos/:fotoId`, en `uploads/publico/adopcion`.
+  * Público: `GET /api/publico/adopcion` (límite de 60 consultas cada 10 minutos por IP) devuelve solo `DISPONIBLE`, visibles y activos, con `imagenes` y sin estado, orden ni fechas. No forma parte de `/api/publico/catalogo`. `sitemap.xml` incluye `/adopcion` solo cuando hay disponibles.
+  * Panel: `/panel/adopcion`; las fotos se comprimen en el navegador (máx. 1600 px). Si al crear falla alguna subida, el animal se conserva y solo se reintentan las fotos. Página pública: ruta propia `/adopcion` (carga diferida, `MetaPublica`) con tarjetas, visor de fotos, "Preguntar por WhatsApp" y "Cómo llegar" (cada botón solo si hay dato; contacto tomado del catálogo). En `/` solo una franja compacta entre productos y ubicación. El enlace "Adopción" va en la barra superior, el menú móvil y el pie; franja y enlaces se ocultan si no hay disponibles.
 * **Agendamiento de citas (JWT + `citas.gestionar`):** modelos `Cita` (`citas`, código único `CIT-XXXXXX` sin caracteres ambiguos) y `CitaServicio` (`cita_servicios`, nombre y precio congelados). Estados `PENDIENTE → CONFIRMADA | CANCELADA`, `CONFIRMADA → ATENDIDA | CANCELADA`; atendida y cancelada son finales. La migración crea el permiso y lo asigna a los roles que ya tenían `ordenes.gestionar`.
   * `GET /api/citas` (paginado; filtros `estado`, `desde`, `hasta`, `busqueda` por nombre, WhatsApp, mascota o código, `trabajadorId`, `mias=true` para las del usuario en sesión; `direccion` asc/desc), `GET /api/citas/trabajadores` (equipo para filtrar y asignar), `GET /api/citas/resumen` (`pendientes`, `hoy`, `proximas` en 7 días), `GET /api/citas/:id`.
   * `PATCH /api/citas/:id` con `accion`: `CONFIRMAR`, `CANCELAR`, `ATENDER` o `NOTAS` (no se reprograma ni se reasigna). Cada cambio registra `gestionadoPorId` y se escribe solo si el estado no cambió entretanto. `GET /api/citas/resumen` incluye además `horaLimiteEntregaMascota`.

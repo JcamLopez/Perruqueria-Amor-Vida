@@ -38,3 +38,18 @@ export const limitarCitasPublicas = rateLimit({
     );
   },
 });
+
+// Vitrina de adopción: se consulta desde la portada y desde /adopcion.
+export const ADOPCION_POR_VENTANA = 60;
+export const almacenAdopcionPublica = new MemoryStore();
+
+export const limitarAdopcionPublica = rateLimit({
+  windowMs: VENTANA_MS,
+  limit: ADOPCION_POR_VENTANA,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  store: almacenAdopcionPublica,
+  handler: (_req, _res, next) => {
+    next(new DemasiadasSolicitudesError('Has hecho demasiadas consultas. Espera unos minutos e inténtalo de nuevo.'));
+  },
+});

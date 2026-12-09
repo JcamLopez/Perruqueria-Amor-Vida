@@ -14,6 +14,7 @@ import {
   mapearPromocionPublica,
   duracionPaquete,
 } from './mapeos.js';
+import { hayAnimalesPublicos } from './adopcion.service.js';
 import { listarPublicacionesPublicas } from './galeria.service.js';
 import { listarGanadoresPublicos } from './ganadores.service.js';
 import { obtenerNegocio } from './negocio.service.js';
@@ -127,15 +128,21 @@ export async function consultarFidelizacion({ documento }: ConsultarFidelizacion
   };
 }
 
-export function construirSitemap(): string {
+export async function construirSitemap(): Promise<string> {
   const base = env.FRONTEND_URL.replace(/\/+$/, '').replace(/&/g, '&amp;');
+  // /adopcion solo se ofrece a los buscadores cuando tiene animales que mostrar.
+  const rutas = [{ ruta: '/', prioridad: '1.0' }];
+  if (await hayAnimalesPublicos()) rutas.push({ ruta: '/adopcion', prioridad: '0.8' });
+  const urls = rutas.map(
+    ({ ruta, prioridad }) => `  <url>
+    <loc>${base}${ruta}</loc>
+    <changefreq>daily</changefreq>
+    <priority>${prioridad}</priority>
+  </url>`,
+  );
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>${base}/</loc>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-  </url>
+${urls.join('\n')}
 </urlset>
 `;
 }

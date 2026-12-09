@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { EstadoConsulta } from '../components/EstadoConsulta';
+import { FranjaAdopcion } from '../features/publico/FranjaAdopcion';
 import { GanadoresPublicos } from '../features/publico/GanadoresPublicos';
 import { GaleriaPublica } from '../features/publico/GaleriaPublica';
 import { BotonWhatsappFlotante } from '../features/publico/BotonWhatsappFlotante';
@@ -16,13 +17,13 @@ import { redesConfiguradas } from '../features/publico/RedesSociales';
 import { PaquetesPublicos, ServiciosPublicos } from '../features/publico/ServiciosPublicos';
 import { MENSAJE_AGENDAR, NOMBRE_POR_DEFECTO } from '../features/publico/textosPublicos';
 import { useAuth } from '../hooks/useAuth';
-import { useCatalogoPublico } from '../hooks/usePublico';
+import { useAdopcionPublica, useCatalogoPublico } from '../hooks/usePublico';
 import { extraerMensajeError } from '../services/api';
 import type { CatalogoPublico } from '../types/publico.types';
 import { enlaceWhatsapp } from '../utils/whatsapp';
 
 // Enlaces del menú en el orden del recorrido y solo hacia secciones que se muestran.
-function enlacesDisponibles(catalogo: CatalogoPublico | undefined): EnlaceSeccion[] {
+function enlacesDisponibles(catalogo: CatalogoPublico | undefined, enAdopcion: number): EnlaceSeccion[] {
   const negocio = catalogo?.negocio;
   const hayContacto = Boolean(
     negocio &&
@@ -36,10 +37,11 @@ function enlacesDisponibles(catalogo: CatalogoPublico | undefined): EnlaceSeccio
     { href: '#ganadores', texto: 'Ganadores', visible: (catalogo?.ganadores.length ?? 0) > 0 },
     { href: '#servicios', texto: 'Servicios', visible: (catalogo?.servicios.length ?? 0) > 0 },
     { href: '#productos', texto: 'Productos', visible: (catalogo?.productos.length ?? 0) > 0 },
+    { href: '/adopcion', texto: 'Adopción', visible: enAdopcion > 0 },
     { href: '#ubicacion', texto: 'Ubicación', visible: hayContacto },
   ]
     .filter((enlace) => enlace.visible)
-    .map(({ href, texto }) => ({ href, texto }));
+    .map(({ visible: _visible, ...enlace }) => enlace);
 }
 
 export function InicioPublicoPage() {
@@ -51,7 +53,8 @@ export function InicioPublicoPage() {
   const nombre = negocio?.nombreComercial ?? NOMBRE_POR_DEFECTO;
   const numeroWhatsapp = negocio?.whatsapp ?? null;
   const whatsapp = numeroWhatsapp ? enlaceWhatsapp(numeroWhatsapp, MENSAJE_AGENDAR) : null;
-  const enlaces = enlacesDisponibles(catalogo);
+  const enAdopcion = useAdopcionPublica().data?.length ?? 0;
+  const enlaces = enlacesDisponibles(catalogo, enAdopcion);
   const hayAgenda = (catalogo?.servicios.length ?? 0) + (catalogo?.paquetes.length ?? 0) > 0;
 
   // Desplazamiento suave hacia las secciones, solo mientras se ve esta página.
@@ -111,6 +114,7 @@ export function InicioPublicoPage() {
             <GanadoresPublicos ganadores={catalogo.ganadores} />
             <ServiciosPublicos servicios={catalogo.servicios} />
             <CatalogoProductos catalogo={catalogo} whatsapp={numeroWhatsapp} />
+            <FranjaAdopcion cantidad={enAdopcion} />
             <ContactoPublico negocio={catalogo.negocio} whatsapp={whatsapp} />
           </>
         )}
