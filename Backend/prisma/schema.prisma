@@ -211,6 +211,7 @@ model Servicio {
 
   paquetes PaqueteServicio[]
   citas    CitaServicio[]
+  noticias Noticia[]
 
   @@map("servicios")
 }
@@ -228,6 +229,7 @@ model Paquete {
 
   servicios PaqueteServicio[]
   citas     Cita[]
+  noticias Noticia[]
 
   @@map("paquetes")
 }
@@ -289,6 +291,7 @@ model Producto {
   activo           Boolean   @default(true)
 
   categoria CategoriaProducto @relation(fields: [categoriaId], references: [id])
+  noticias  Noticia[]
 
   @@map("productos")
 }
@@ -684,4 +687,50 @@ model FotoAdopcion {
 
   @@index([animalId, orden])
   @@map("fotos_adopcion")
+}
+
+// Noticias y consejos de la página pública. La recomendación es opcional y admite un solo ítem
+// (lo valida el servicio).
+model Noticia {
+  id               Int      @id @default(autoincrement())
+  titulo           String   @db.VarChar(120)
+  // Se genera desde el título al crear y no cambia: los enlaces compartidos siguen sirviendo.
+  slug             String   @unique @db.VarChar(160)
+  resumen          String   @db.VarChar(220)
+  // Texto plano; los párrafos se separan con una línea en blanco.
+  contenido        String   @db.Text
+  imagenRuta       String?  @map("imagen_ruta") @db.VarChar(255)
+  // YouTube, Shorts, Reels o TikTok.
+  videoUrl         String?  @map("video_url") @db.VarChar(500)
+  servicioId       Int?     @map("servicio_id")
+  paqueteId        Int?     @map("paquete_id")
+  productoId       Int?     @map("producto_id")
+  // Día calendario de Colombia; si es futuro, la noticia queda programada.
+  fechaPublicacion DateTime @map("fecha_publicacion") @db.Date
+  orden            Int      @default(0)
+  visiblePublico   Boolean  @default(true) @map("visible_publico")
+  activo           Boolean  @default(true)
+  creadoEn         DateTime @default(now()) @map("creado_en")
+  actualizadoEn    DateTime @updatedAt @map("actualizado_en")
+
+  servicio Servicio? @relation(fields: [servicioId], references: [id], onDelete: SetNull)
+  paquete  Paquete?  @relation(fields: [paqueteId], references: [id], onDelete: SetNull)
+  producto Producto? @relation(fields: [productoId], references: [id], onDelete: SetNull)
+  imagenes ImagenNoticia[]
+
+  @@index([fechaPublicacion, orden])
+  @@map("noticias")
+}
+
+// Hasta 5 fotos adicionales por noticia (uploads/publico/noticias); la portada va en Noticia.
+model ImagenNoticia {
+  id        Int    @id @default(autoincrement())
+  noticiaId Int    @map("noticia_id")
+  ruta      String @db.VarChar(255)
+  orden     Int    @default(0)
+
+  noticia Noticia @relation(fields: [noticiaId], references: [id], onDelete: Cascade)
+
+  @@index([noticiaId, orden])
+  @@map("imagenes_noticia")
 }

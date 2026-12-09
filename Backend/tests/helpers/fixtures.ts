@@ -32,6 +32,7 @@ export async function limpiarBaseDeDatos(): Promise<void> {
   await prisma.publicacionGaleria.deleteMany();
   await prisma.publicacionGanador.deleteMany();
   await prisma.animalAdopcion.deleteMany();
+  await prisma.noticia.deleteMany();
   await prisma.usuario.deleteMany();
   await prisma.rolPermiso.deleteMany();
   await prisma.rol.deleteMany();

@@ -53,3 +53,17 @@ export const limitarAdopcionPublica = rateLimit({
     next(new DemasiadasSolicitudesError('Has hecho demasiadas consultas. Espera unos minutos e inténtalo de nuevo.'));
   },
 });
+
+export const NOTICIAS_POR_VENTANA = 60;
+export const almacenNoticiasPublicas = new MemoryStore();
+
+export const limitarNoticiasPublicas = rateLimit({
+  windowMs: VENTANA_MS,
+  limit: NOTICIAS_POR_VENTANA,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  store: almacenNoticiasPublicas,
+  handler: (_req, _res, next) => {
+    next(new DemasiadasSolicitudesError('Has hecho demasiadas consultas. Espera unos minutos e inténtalo de nuevo.'));
+  },
+});

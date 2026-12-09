@@ -152,6 +152,16 @@ export const URL_IMAGENES_ADOPCION = '/uploads/adopcion';
 
 export const CAMPO_FOTO_ADOPCION = 'foto_adopcion';
 
+// ---------------------------------------------------------------------------
+// Portadas de noticias y consejos
+// ---------------------------------------------------------------------------
+
+export const CARPETA_IMAGENES_NOTICIAS = join(CARPETA_PUBLICA, 'noticias');
+export const URL_IMAGENES_NOTICIAS = '/uploads/noticias';
+
+export const CAMPO_IMAGEN_NOTICIA = 'imagen_noticia';
+export const CAMPO_FOTO_NOTICIA = 'foto_noticia';
+
 // Tamaño máximo legible por campo de archivo, para los mensajes de error de multer.
 export const LIMITES_POR_CAMPO: Readonly<Record<string, string>> = {
   [CAMPO_ARCHIVO_CONSENTIMIENTO]: '5 MB',
@@ -161,6 +171,8 @@ export const LIMITES_POR_CAMPO: Readonly<Record<string, string>> = {
   [CAMPO_IMAGEN_GANADOR]: '5 MB',
   [CAMPO_FOTO_TRABAJADOR]: '5 MB',
   [CAMPO_FOTO_ADOPCION]: '5 MB',
+  [CAMPO_IMAGEN_NOTICIA]: '5 MB',
+  [CAMPO_FOTO_NOTICIA]: '5 MB',
 };
 
 // Recibe un único archivo en el campo indicado y deja registrado el campo esperado

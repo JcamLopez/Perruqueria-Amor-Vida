@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { EstadoConsulta } from '../components/EstadoConsulta';
 import { FranjaAdopcion } from '../features/publico/FranjaAdopcion';
+import { FranjaNoticias } from '../features/publico/FranjaNoticias';
 import { GanadoresPublicos } from '../features/publico/GanadoresPublicos';
 import { GaleriaPublica } from '../features/publico/GaleriaPublica';
 import { BotonWhatsappFlotante } from '../features/publico/BotonWhatsappFlotante';
@@ -17,13 +18,17 @@ import { redesConfiguradas } from '../features/publico/RedesSociales';
 import { PaquetesPublicos, ServiciosPublicos } from '../features/publico/ServiciosPublicos';
 import { MENSAJE_AGENDAR, NOMBRE_POR_DEFECTO } from '../features/publico/textosPublicos';
 import { useAuth } from '../hooks/useAuth';
+import { useNoticiasPublicas } from '../hooks/useNoticias';
 import { useAdopcionPublica, useCatalogoPublico } from '../hooks/usePublico';
 import { extraerMensajeError } from '../services/api';
 import type { CatalogoPublico } from '../types/publico.types';
 import { enlaceWhatsapp } from '../utils/whatsapp';
 
 // Enlaces del menú en el orden del recorrido y solo hacia secciones que se muestran.
-function enlacesDisponibles(catalogo: CatalogoPublico | undefined, enAdopcion: number): EnlaceSeccion[] {
+function enlacesDisponibles(
+  catalogo: CatalogoPublico | undefined,
+  enAdopcion: number,
+): EnlaceSeccion[] {
   const negocio = catalogo?.negocio;
   const hayContacto = Boolean(
     negocio &&
@@ -34,10 +39,11 @@ function enlacesDisponibles(catalogo: CatalogoPublico | undefined, enAdopcion: n
     { href: '#galeria', texto: 'Galería', visible: (catalogo?.galeria.length ?? 0) > 0 },
     { href: '#paquetes', texto: 'Paquetes', visible: (catalogo?.paquetes.length ?? 0) > 0 },
     { href: '#premios', texto: 'Tus premios', visible: true },
-    { href: '#ganadores', texto: 'Ganadores', visible: (catalogo?.ganadores.length ?? 0) > 0 },
+    { href: '#ganadores', texto: 'Ganadores', visible: (catalogo?.ganadores.length ?? 0) > 0, soloMenu: true },
     { href: '#servicios', texto: 'Servicios', visible: (catalogo?.servicios.length ?? 0) > 0 },
     { href: '#productos', texto: 'Productos', visible: (catalogo?.productos.length ?? 0) > 0 },
     { href: '/adopcion', texto: 'Adopción', visible: enAdopcion > 0 },
+    { href: '/noticias', texto: 'Noticias', visible: true },
     { href: '#ubicacion', texto: 'Ubicación', visible: hayContacto },
   ]
     .filter((enlace) => enlace.visible)
@@ -54,6 +60,7 @@ export function InicioPublicoPage() {
   const numeroWhatsapp = negocio?.whatsapp ?? null;
   const whatsapp = numeroWhatsapp ? enlaceWhatsapp(numeroWhatsapp, MENSAJE_AGENDAR) : null;
   const enAdopcion = useAdopcionPublica().data?.length ?? 0;
+  const noticias = useNoticiasPublicas(1, 3).data?.datos ?? [];
   const enlaces = enlacesDisponibles(catalogo, enAdopcion);
   const hayAgenda = (catalogo?.servicios.length ?? 0) + (catalogo?.paquetes.length ?? 0) > 0;
 
@@ -115,6 +122,7 @@ export function InicioPublicoPage() {
             <ServiciosPublicos servicios={catalogo.servicios} />
             <CatalogoProductos catalogo={catalogo} whatsapp={numeroWhatsapp} />
             <FranjaAdopcion cantidad={enAdopcion} />
+            <FranjaNoticias noticias={noticias} rosado={enAdopcion === 0} />
             <ContactoPublico negocio={catalogo.negocio} whatsapp={whatsapp} />
           </>
         )}

@@ -1,11 +1,9 @@
 import { ArrowLeft, ArrowRight, ImagePlus, RotateCw, Star, Trash2 } from 'lucide-react';
 import { useRef } from 'react';
-import { Button } from '../../components/ui/Button';
-import { urlArchivoPublico } from '../../config/env';
-import type { FotoAdopcion } from '../../types/adopcion.types';
-import { MAXIMO_FOTOS_ADOPCION } from '../../utils/adopcion';
-import { cn } from '../../utils/cn';
-import { ACEPTAR_FOTO } from '../../utils/fotos';
+import { urlArchivoPublico } from '../config/env';
+import { cn } from '../utils/cn';
+import { ACEPTAR_FOTO } from '../utils/fotos';
+import { Button } from './ui/Button';
 
 // Foto elegida en el navegador que todavía no está en el servidor.
 export interface FotoPendiente {
@@ -16,11 +14,16 @@ export interface FotoPendiente {
   error: string | null;
 }
 
-interface FotosAnimalProps {
-  guardadas: FotoAdopcion[];
+interface GestorFotosProps {
+  titulo: string;
+  ayuda: string;
+  maximo: number;
+  // La primera foto se marca como portada y se puede elegir con la estrella.
+  conPortada?: boolean;
+  guardadas: ReadonlyArray<{ id: number; url: string }>;
   pendientes: FotoPendiente[];
   ocupado: boolean;
-  // true cuando el animal ya existe: las fallidas se pueden reintentar.
+  // true cuando el registro ya existe: las fallidas se pueden reintentar.
   puedeReintentar: boolean;
   onElegir: (archivos: File[]) => void;
   onOrdenar: (ids: number[]) => void;
@@ -29,14 +32,14 @@ interface FotosAnimalProps {
   onReintentar: () => void;
 }
 
-function mover<T>(lista: T[], desde: number, hasta: number): T[] {
+function mover<T>(lista: readonly T[], desde: number, hasta: number): T[] {
   const copia = [...lista];
   copia.splice(hasta, 0, ...copia.splice(desde, 1));
   return copia;
 }
 
-export function FotosAnimal(props: FotosAnimalProps) {
-  const { guardadas, pendientes, ocupado, puedeReintentar } = props;
+export function GestorFotos(props: GestorFotosProps) {
+  const { titulo, ayuda, maximo, conPortada = false, guardadas, pendientes, ocupado, puedeReintentar } = props;
   const entrada = useRef<HTMLInputElement>(null);
   const total = guardadas.length + pendientes.length;
   const hayFallidas = pendientes.some((foto) => foto.error);
@@ -64,12 +67,12 @@ export function FotosAnimal(props: FotosAnimalProps) {
   ];
 
   return (
-    <section aria-label="Fotos del animal" className="flex flex-col gap-3">
+    <section aria-label={titulo} className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
         <h3 className="text-sm font-medium text-texto">
-          Fotos ({total} de {MAXIMO_FOTOS_ADOPCION})
+          {titulo} ({total} de {maximo})
         </h3>
-        <p className="text-sm text-texto-suave">La primera es la portada. JPG, PNG o WEBP hasta 5 MB.</p>
+        <p className="text-sm text-texto-suave">{ayuda}</p>
       </div>
 
       {tarjetas.length > 0 && (
@@ -81,7 +84,7 @@ export function FotosAnimal(props: FotosAnimalProps) {
             >
               <div className="relative aspect-square overflow-hidden rounded-control bg-marca-50">
                 <img src={foto.vista} alt={`Foto ${posicion + 1}`} className="size-full object-cover" />
-                {posicion === 0 && (
+                {conPortada && posicion === 0 && (
                   <span className="absolute top-1.5 left-1.5 rounded-full bg-marca-700 px-2 py-0.5 text-xs font-semibold text-white">
                     Portada
                   </span>
@@ -99,17 +102,19 @@ export function FotosAnimal(props: FotosAnimalProps) {
                 >
                   <ArrowLeft aria-hidden className="size-4" />
                 </Button>
-                <Button
-                  variante="fantasma"
-                  tamano="sm"
-                  className="px-2"
-                  aria-label={`Poner de portada la foto ${posicion + 1}`}
-                  title="Poner de portada"
-                  disabled={ocupado || foto.indice === 0}
-                  onClick={() => foto.mover(0)}
-                >
-                  <Star aria-hidden className="size-4" />
-                </Button>
+                {conPortada && (
+                  <Button
+                    variante="fantasma"
+                    tamano="sm"
+                    className="px-2"
+                    aria-label={`Poner de portada la foto ${posicion + 1}`}
+                    title="Poner de portada"
+                    disabled={ocupado || foto.indice === 0}
+                    onClick={() => foto.mover(0)}
+                  >
+                    <Star aria-hidden className="size-4" />
+                  </Button>
+                )}
                 <Button
                   variante="fantasma"
                   tamano="sm"
@@ -153,7 +158,7 @@ export function FotosAnimal(props: FotosAnimalProps) {
         <Button
           variante="secundario"
           icono={<ImagePlus aria-hidden className="size-4" />}
-          disabled={ocupado || total >= MAXIMO_FOTOS_ADOPCION}
+          disabled={ocupado || total >= maximo}
           onClick={() => entrada.current?.click()}
         >
           Agregar fotos

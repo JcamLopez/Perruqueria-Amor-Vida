@@ -1,5 +1,8 @@
-// Ilustraciones PNG para la demo de la galería, generadas sin librerías externas.
+// Ilustraciones PNG para la demo, generadas sin librerías externas.
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { crc32, deflateSync } from 'node:zlib';
+import { generarNombreImagen } from '../src/utils/archivos.js';
 
 type Color = readonly [number, number, number];
 type Punto = readonly [number, number];
@@ -174,4 +177,168 @@ export function ilustracionMascota(estilo: EstiloMascota, momento: 'antes' | 'de
     }
   }
   return lienzo.png();
+}
+
+// ---------------------------------------------------------------------------
+// Ilustraciones del catálogo (servicios y productos) y utilidades de la demo
+// ---------------------------------------------------------------------------
+
+export type Motivo =
+  | 'bano'
+  | 'tijeras'
+  | 'huella'
+  | 'oido'
+  | 'color'
+  | 'cruz'
+  | 'frasco'
+  | 'hueso'
+  | 'pelota'
+  | 'collar'
+  | 'pastillas'
+  | 'toalla'
+  | 'plato';
+
+// Fondos planos suaves (sin degradados).
+const FONDOS: readonly Color[] = [
+  [243, 234, 250],
+  [253, 232, 242],
+  [234, 242, 252],
+  [253, 241, 229],
+  [232, 246, 238],
+  [250, 238, 246],
+];
+const TONOS: readonly Color[] = [MORADO, ROSA, [64, 132, 190], [226, 138, 62], [56, 150, 112], [150, 90, 170]];
+
+const elegir = (lista: readonly Color[], indice: number): Color => lista[indice % lista.length] ?? MORADO;
+
+function rectangulo(lienzo: Lienzo, x: number, y: number, ancho: number, alto: number, color: Color): void {
+  lienzo.triangulo([x, y], [x + ancho, y], [x + ancho, y + alto], color);
+  lienzo.triangulo([x, y], [x + ancho, y + alto], [x, y + alto], color);
+}
+
+// El color cambia con la variante para que cada ítem se distinga.
+export function ilustracionObjeto(motivo: Motivo, variante: number): Buffer {
+  const fondo = elegir(FONDOS, variante);
+  const tono = elegir(TONOS, variante);
+  const claro = elegir(FONDOS, variante + 1);
+  const lienzo = new Lienzo(fondo);
+  lienzo.elipse(600, 790, 330, 40, [225, 214, 232]);
+
+  switch (motivo) {
+    case 'bano':
+      for (const [x, y, r] of [[430, 300, 80], [560, 240, 105], [720, 300, 90], [820, 190, 45], [350, 190, 35]] as const) {
+        lienzo.circulo(x, y, r, tono);
+        lienzo.circulo(x, y, r - 12, BLANCO);
+      }
+      rectangulo(lienzo, 270, 420, 660, 230, tono);
+      lienzo.elipse(600, 650, 330, 110, tono);
+      rectangulo(lienzo, 240, 400, 720, 45, MORADO);
+      break;
+    case 'tijeras':
+      lienzo.triangulo([540, 450], [900, 160], [640, 500], tono);
+      lienzo.triangulo([660, 450], [300, 160], [560, 500], tono);
+      for (const x of [440, 760]) {
+        lienzo.circulo(x, 640, 125, MORADO);
+        lienzo.circulo(x, 640, 70, fondo);
+      }
+      lienzo.circulo(600, 470, 30, ROSA);
+      break;
+    case 'huella':
+      lienzo.elipse(600, 560, 190, 160, tono);
+      for (const [x, y] of [[390, 370], [510, 260], [690, 260], [810, 370]] as const) lienzo.elipse(x, y, 72, 92, tono);
+      break;
+    case 'oido':
+      lienzo.elipse(540, 450, 220, 290, tono);
+      lienzo.elipse(555, 470, 135, 200, claro);
+      lienzo.elipse(575, 520, 60, 95, tono);
+      rectangulo(lienzo, 800, 250, 36, 380, BLANCO);
+      lienzo.elipse(818, 240, 48, 66, BLANCO);
+      lienzo.elipse(818, 640, 48, 66, BLANCO);
+      break;
+    case 'color':
+      [[430, 470, 0], [620, 400, 1], [800, 520, 2]].forEach(([x = 0, y = 0, i = 0]) => {
+        const color = elegir(TONOS, variante + i);
+        lienzo.circulo(x, y + 90, 105, color);
+        lienzo.triangulo([x - 100, y + 60], [x, y - 140], [x + 100, y + 60], color);
+        lienzo.circulo(x - 35, y + 70, 22, BLANCO);
+      });
+      break;
+    case 'cruz':
+      lienzo.circulo(600, 450, 300, BLANCO);
+      rectangulo(lienzo, 530, 260, 140, 380, tono);
+      rectangulo(lienzo, 410, 380, 380, 140, tono);
+      break;
+    case 'frasco':
+      rectangulo(lienzo, 540, 140, 120, 90, MORADO);
+      rectangulo(lienzo, 565, 220, 70, 50, MORADO);
+      lienzo.elipse(600, 330, 170, 80, tono);
+      rectangulo(lienzo, 430, 325, 340, 400, tono);
+      lienzo.elipse(600, 725, 170, 50, tono);
+      rectangulo(lienzo, 465, 420, 270, 190, BLANCO);
+      lienzo.circulo(600, 515, 55, claro);
+      break;
+    case 'hueso':
+      rectangulo(lienzo, 380, 400, 440, 110, tono);
+      for (const x of [380, 820]) {
+        lienzo.circulo(x, 385, 95, tono);
+        lienzo.circulo(x, 525, 95, tono);
+      }
+      break;
+    case 'pelota':
+      lienzo.circulo(600, 460, 300, tono);
+      lienzo.elipse(600, 460, 300, 85, BLANCO);
+      lienzo.elipse(600, 460, 85, 300, claro);
+      lienzo.circulo(600, 460, 70, tono);
+      break;
+    case 'collar':
+      lienzo.elipse(600, 430, 340, 230, tono);
+      lienzo.elipse(600, 410, 265, 160, fondo);
+      lienzo.circulo(600, 700, 78, [240, 190, 70]);
+      lienzo.circulo(600, 700, 30, BLANCO);
+      break;
+    case 'pastillas':
+      rectangulo(lienzo, 420, 190, 360, 90, MORADO);
+      rectangulo(lienzo, 390, 290, 420, 450, BLANCO);
+      rectangulo(lienzo, 390, 400, 420, 200, tono);
+      for (const [x, y] of [[880, 690], [950, 620], [300, 700]] as const) lienzo.elipse(x, y, 55, 32, ROSA);
+      break;
+    case 'toalla':
+      rectangulo(lienzo, 330, 250, 540, 480, tono);
+      for (const y of [330, 580, 630]) rectangulo(lienzo, 330, y, 540, 26, BLANCO);
+      rectangulo(lienzo, 300, 200, 600, 80, MORADO);
+      break;
+    case 'plato':
+      lienzo.elipse(600, 620, 360, 120, tono);
+      rectangulo(lienzo, 300, 520, 600, 100, tono);
+      lienzo.elipse(600, 520, 330, 105, MORADO);
+      lienzo.elipse(600, 525, 270, 78, [205, 160, 118]);
+      for (const [x, y] of [[510, 500], [600, 485], [690, 505], [560, 535], [650, 540]] as const) {
+        lienzo.circulo(x, y, 34, [150, 100, 70]);
+      }
+      break;
+  }
+  return lienzo.png();
+}
+
+const PELAJES: ReadonlyArray<readonly [Color, Color]> = [
+  [[222, 170, 120], [150, 100, 70]],
+  [[240, 214, 180], [205, 160, 118]],
+  [[196, 198, 214], [240, 170, 190]],
+  [[130, 100, 90], [90, 66, 60]],
+  [[245, 240, 235], [214, 190, 170]],
+  [[90, 82, 92], [60, 52, 64]],
+  [[232, 160, 82], [190, 118, 55]],
+];
+
+export function estiloMascota(animal: 'perro' | 'gato', variante: number): EstiloMascota {
+  const [pelaje, detalle] = PELAJES[variante % PELAJES.length] ?? [BLANCO, OSCURO];
+  return { animal, pelaje, detalle, fondoAntes: [190, 182, 176], fondoDespues: elegir(FONDOS, variante + 1) };
+}
+
+// Escribe la ilustración con el mismo formato de nombre que usa el servidor y devuelve el nombre.
+export async function guardarImagenDemo(carpeta: string, prefijo: string, contenido: Buffer): Promise<string> {
+  await mkdir(carpeta, { recursive: true });
+  const nombre = generarNombreImagen(prefijo, 'png');
+  await writeFile(join(carpeta, nombre), contenido);
+  return nombre;
 }

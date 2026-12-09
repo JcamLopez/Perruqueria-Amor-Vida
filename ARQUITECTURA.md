@@ -50,6 +50,7 @@ perruqueria-amor-y-vida/
 │   │   ├── publico/galeria/            # Fotos Antes/Después y portadas de video de la galería pública
 │   │   ├── publico/ganadores/            # Fotos del Muro de Ganadores
 │   │   ├── publico/adopcion/             # Fotos de animales en adopción
+│   │   ├── publico/noticias/             # Portadas de noticias y consejos
 │   │   └── privado/                    # NUNCA servido estáticamente
 │   │       ├── consentimientos/        # PDFs/fotos de consentimientos informados
 │   │       ├── fotos-mascotas/         # Foto de perfil de cada mascota
@@ -96,6 +97,7 @@ perruqueria-amor-y-vida/
     │   │   ├── galeria/                # CRUD de la galería pública (Antes/Después y videos)
     │   │   ├── ganadores/              # CRUD del Muro de Ganadores
     │   │   ├── adopcion/               # Tarjetas y formulario de Adopción
+    │   │   ├── noticias/               # Formulario, portada y recomendación de Noticias
     │   │   ├── citas/                  # Gestión de solicitudes de cita (tarjetas, confirmar, cancelar y marcar atendida)
     │   │   ├── trabajadores/           # Equipo: formulario de trabajador y editor de horario semanal
     │   │   └── publico/
@@ -147,6 +149,13 @@ perruqueria-amor-y-vida/
   * Fotos: `POST /:id/fotos` (campo `foto_adopcion`, una por petición, máximo 5; JPG/PNG/WEBP hasta 5 MB con firma binaria), `PUT /:id/fotos/orden` y `DELETE /:id/fotos/:fotoId`, en `uploads/publico/adopcion`.
   * Público: `GET /api/publico/adopcion` (límite de 60 consultas cada 10 minutos por IP) devuelve solo `DISPONIBLE`, visibles y activos, con `imagenes` y sin estado, orden ni fechas. No forma parte de `/api/publico/catalogo`. `sitemap.xml` incluye `/adopcion` solo cuando hay disponibles.
   * Panel: `/panel/adopcion`; las fotos se comprimen en el navegador (máx. 1600 px). Si al crear falla alguna subida, el animal se conserva y solo se reintentan las fotos. Página pública: ruta propia `/adopcion` (carga diferida, `MetaPublica`) con tarjetas, visor de fotos, "Preguntar por WhatsApp" y "Cómo llegar" (cada botón solo si hay dato; contacto tomado del catálogo). En `/` solo una franja compacta entre productos y ubicación. El enlace "Adopción" va en la barra superior, el menú móvil y el pie; franja y enlaces se ocultan si no hay disponibles.
+* **Noticias y consejos (JWT + `configuracion.gestionar`):** modelo `Noticia` (`noticias`): `titulo`, `slug` único (generado al crear, con sufijo si se repite; no cambia al editar), `resumen`, `contenido` en texto plano por párrafos, portada, `fechaPublicacion`, `orden`, `visiblePublico`, `activo` y como máximo una recomendación (`servicioId`, `paqueteId` o `productoId`, `SetNull`).
+  * `GET|POST /api/noticias`, `GET /recomendables` (nombres de ítems activos), `GET|PUT|DELETE /api/noticias/:id` (borrado físico con su imagen), `PATCH /:id/estado`, `PUT /api/noticias/orden` y `POST|DELETE /:id/imagen` (campo `imagen_noticia`, JPG/PNG/WEBP hasta 5 MB con firma binaria, en `uploads/publico/noticias`).
+  * Público (fuera del catálogo; límite compartido de 60 consultas cada 10 minutos por IP): `GET /api/publico/noticias?pagina&porPagina` (máx. 12) y `GET /api/publico/noticias/:slug`. Publicada = activa, visible y con fecha igual o anterior a hoy en Colombia; las programadas responden 404 y no entran al sitemap. Orden: fecha descendente y `orden` como desempate del mismo día.
+  * **Video y fotos:** `videoUrl` opcional con la misma validación de la galería (YouTube, Shorts, Reels, TikTok) y tabla `imagenes_noticia` con hasta 5 fotos adicionales: `POST /api/noticias/:id/imagenes` (campo `foto_noticia`), `PUT /:id/imagenes/orden`, `DELETE /:id/imagenes/:imagenId`. Al eliminar la noticia se leen las rutas y se borran los archivos antes del `delete`. El detalle público añade `video` e `imagenes`; la tarjeta usa portada, miniatura de YouTube, primera foto o ícono. El gestor de fotos es `components/GestorFotos.tsx` (compartido con Adopción).
+  * La recomendación (`tipo`, `id`, `nombre`, `precio`, `imagenUrl`, `promocion`) sigue las reglas del catálogo y se omite si el ítem deja de ser público.
+  * Panel: `/panel/noticias`. Al crear con portada se guarda primero la noticia; si la imagen falla se conserva y solo se reintenta la subida. Público: `/noticias`, `/noticias/:slug` (compartir por WhatsApp; la recomendación lleva a `/agendar` o a WhatsApp) y franja de 3 recientes en `/`. El enlace "Noticias" es fijo en barra, menú y pie (la franja solo aparece si hay publicadas); "Ganadores" queda solo en el menú móvil y el pie. `sitemap.xml` incluye `/noticias` y cada artículo publicado.
+  * Limitación: la vista previa de enlaces en WhatsApp y redes muestra los metadatos generales del sitio, porque esos rastreadores no ejecutan JavaScript.
 * **Agendamiento de citas (JWT + `citas.gestionar`):** modelos `Cita` (`citas`, código único `CIT-XXXXXX` sin caracteres ambiguos) y `CitaServicio` (`cita_servicios`, nombre y precio congelados). Estados `PENDIENTE → CONFIRMADA | CANCELADA`, `CONFIRMADA → ATENDIDA | CANCELADA`; atendida y cancelada son finales. La migración crea el permiso y lo asigna a los roles que ya tenían `ordenes.gestionar`.
   * `GET /api/citas` (paginado; filtros `estado`, `desde`, `hasta`, `busqueda` por nombre, WhatsApp, mascota o código, `trabajadorId`, `mias=true` para las del usuario en sesión; `direccion` asc/desc), `GET /api/citas/trabajadores` (equipo para filtrar y asignar), `GET /api/citas/resumen` (`pendientes`, `hoy`, `proximas` en 7 días), `GET /api/citas/:id`.
   * `PATCH /api/citas/:id` con `accion`: `CONFIRMAR`, `CANCELAR`, `ATENDER` o `NOTAS` (no se reprograma ni se reasigna). Cada cambio registra `gestionadoPorId` y se escribe solo si el estado no cambió entretanto. `GET /api/citas/resumen` incluye además `horaLimiteEntregaMascota`.

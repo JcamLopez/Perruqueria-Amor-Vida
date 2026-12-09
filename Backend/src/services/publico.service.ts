@@ -1,10 +1,10 @@
-import type { Promocion, TipoItemVenta } from '@prisma/client';
+import type { TipoItemVenta } from '@prisma/client';
 import { prisma } from '../config/prisma.js';
 import { env } from '../config/env.js';
 import type { ConsultarFidelizacionInput } from '../schemas/publico.schema.js';
 import { estaVigenteCampana } from '../utils/fidelizacion.js';
 import { limitesVencimiento } from '../utils/inventario.js';
-import { calcularDescuento, cubreItem, estaVigente } from '../utils/promociones.js';
+import { type calcularDescuento, estaVigente, mejorPromocionDeItem } from '../utils/promociones.js';
 import { calcularProgresoDePropietario } from './fidelizacion.service.js';
 import {
   mapearCampanaPublica,
@@ -17,6 +17,7 @@ import {
 import { hayAnimalesPublicos } from './adopcion.service.js';
 import { listarPublicacionesPublicas } from './galeria.service.js';
 import { listarGanadoresPublicos } from './ganadores.service.js';
+import { listarRutasNoticias } from './noticias.service.js';
 import { obtenerNegocio } from './negocio.service.js';
 
 const MENSAJE_SIN_RESULTADOS =
@@ -66,21 +67,8 @@ export async function obtenerCatalogo(instante: Date = new Date()) {
         (promocion.referenciaId !== null && publicados[promocion.aplicaA].has(promocion.referenciaId))),
   );
 
-  // La promoción que más rebaja una unidad; si ninguna rebaja el precio (2x1), la primera que lo cubre.
-  const mejorPromocion = (tipo: TipoItemVenta, id: number, precio: Parameters<typeof calcularDescuento>[1]) => {
-    let mejor: { promocion: Promocion; total: ReturnType<typeof calcularDescuento>['total'] } | null = null;
-    for (const promocion of vigentes) {
-      if (!cubreItem(promocion, { tipo, id })) continue;
-      const { total } = calcularDescuento(promocion, precio, 1);
-      if (!mejor || total.lessThan(mejor.total)) mejor = { promocion, total };
-    }
-    if (!mejor) return null;
-    return {
-      nombre: mejor.promocion.nombre,
-      tipoDescuento: mejor.promocion.tipoDescuento,
-      precioPromocional: mejor.total.lessThan(precio) ? mejor.total.toNumber() : null,
-    };
-  };
+  const mejorPromocion = (tipo: TipoItemVenta, id: number, precio: Parameters<typeof calcularDescuento>[1]) =>
+    mejorPromocionDeItem(vigentes, tipo, id, precio);
 
   const categorias = new Map(productos.map((p) => [p.categoria.id, p.categoria.nombre]));
 
@@ -133,6 +121,11 @@ export async function construirSitemap(): Promise<string> {
   // /adopcion solo se ofrece a los buscadores cuando tiene animales que mostrar.
   const rutas = [{ ruta: '/', prioridad: '1.0' }];
   if (await hayAnimalesPublicos()) rutas.push({ ruta: '/adopcion', prioridad: '0.8' });
+  // Solo publicadas: las programadas entran cuando llega su fecha.
+  const noticias = await listarRutasNoticias();
+  if (noticias.length > 0) {
+    rutas.push({ ruta: '/noticias', prioridad: '0.8' }, ...noticias.map((ruta) => ({ ruta, prioridad: '0.6' })));
+  }
   const urls = rutas.map(
     ({ ruta, prioridad }) => `  <url>
     <loc>${base}${ruta}</loc>
