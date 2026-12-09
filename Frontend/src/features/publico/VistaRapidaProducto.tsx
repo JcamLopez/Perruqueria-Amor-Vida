@@ -1,5 +1,7 @@
 import { MessageCircle, ShoppingBag } from 'lucide-react';
+import { useState } from 'react';
 import { Modal } from '../../components/ui/Modal';
+import { urlArchivoPublico } from '../../config/env';
 import type { Disponibilidad, ProductoPublico } from '../../types/publico.types';
 import { cn } from '../../utils/cn';
 import { formatearCOP } from '../../utils/moneda';
@@ -35,7 +37,11 @@ interface VistaRapidaProductoProps {
 }
 
 export function VistaRapidaProducto({ producto, whatsapp, onCerrar }: VistaRapidaProductoProps) {
+  // Si la foto no carga se muestra el respaldo; con otra URL se vuelve a intentar.
+  const [fotoFallida, setFotoFallida] = useState<string | null>(null);
   if (!producto) return null;
+  const foto = producto.imagenUrl ? urlArchivoPublico(producto.imagenUrl) : null;
+  const fotoVisible = foto !== fotoFallida ? foto : null;
   const agotado = producto.disponibilidad === 'AGOTADO';
   const rebajado = producto.promocion?.precioPromocional ?? null;
   return (
@@ -60,9 +66,10 @@ export function VistaRapidaProducto({ producto, whatsapp, onCerrar }: VistaRapid
     >
       <div className="flex flex-col gap-4">
         <div className="aspect-[4/3] w-full shrink-0 overflow-hidden rounded-tarjeta border border-borde bg-crema">
-          {producto.imagenUrl ? (
+          {fotoVisible ? (
             <img
-              src={producto.imagenUrl}
+              src={fotoVisible}
+              onError={() => setFotoFallida(fotoVisible)}
               alt={`${producto.nombre}, producto de ${producto.categoria}`}
               className={cn('size-full object-contain', agotado && 'opacity-60 grayscale')}
             />

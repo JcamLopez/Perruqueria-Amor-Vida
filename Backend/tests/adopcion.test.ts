@@ -179,6 +179,15 @@ describe('fotos', () => {
     expect(await archivos()).toHaveLength(4);
   });
 
+  it('no supera el máximo con subidas simultáneas ni deja archivos huérfanos', async () => {
+    const { id } = await crear();
+    for (let i = 0; i < 4; i += 1) expect((await subir(id)).status).toBe(201);
+    const estados = (await Promise.all([subir(id), subir(id), subir(id)])).map((respuesta) => respuesta.status);
+    expect(estados.sort()).toEqual([201, 409, 409]);
+    expect(await prisma.fotoAdopcion.count()).toBe(5);
+    expect(await archivos()).toHaveLength(5);
+  });
+
   it('no permite tocar fotos de otro animal', async () => {
     const uno = await crear();
     const otro = await crear({ nombre: 'Max' });

@@ -1,7 +1,5 @@
 import { diaAFecha, diaDeNegocio, fechaADia } from '../utils/promociones.js';
 import type { Prisma } from '@prisma/client';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { CAMPO_FOTO_TRABAJADOR, CARPETA_IMAGENES_TRABAJADORES } from '../config/multer.js';
 import { prisma } from '../config/prisma.js';
 import { ArchivoInvalidoError, NotFoundError, ValidationError } from '../errors/index.js';
@@ -14,7 +12,6 @@ import type {
 import type { UsuarioSesion } from '../types/auth.types.js';
 import {
   generarNombreImagen,
-  resolverRutaConfinada,
   tipoImagenPorContenido,
   tipoImagenPorExtension,
 } from '../utils/archivos.js';
@@ -23,6 +20,7 @@ import { TRABAJADOR_AGENDABLE } from './agenda.service.js';
 import type { ImagenRecibida } from './imagenes-catalogo.service.js';
 import { mapearTrabajador, mapearTrabajadorPublico, mapearUsuario, type TrabajadorCompleto } from './mapeos.js';
 import { obtenerRolAsignable, validarQuedaAdministrador, validarRolNoExcedeActor } from './usuarios.service.js';
+import { almacenamiento } from './almacenamiento.service.js';
 
 const INCLUIR_TRABAJADOR = {
   usuario: { include: { rol: true } },
@@ -77,10 +75,7 @@ function datosPerfil(datos: Omit<ActualizarTrabajadorInput, 'nombreCompleto' | '
 }
 
 async function borrarFoto(nombre: string | null): Promise<void> {
-  const ruta = nombre ? resolverRutaConfinada(CARPETA_IMAGENES_TRABAJADORES, nombre) : null;
-  if (ruta) {
-    await rm(ruta, { force: true });
-  }
+  await almacenamiento.eliminar(CARPETA_IMAGENES_TRABAJADORES, nombre);
 }
 
 export async function listarTrabajadores() {
@@ -217,9 +212,7 @@ export async function guardarFoto(id: number, archivo: ImagenRecibida | undefine
       'El contenido del archivo no corresponde a una imagen JPG, PNG o WEBP válida o no coincide con su extensión',
     );
   }
-  await mkdir(CARPETA_IMAGENES_TRABAJADORES, { recursive: true });
-  const nombre = generarNombreImagen(`trabajador-${id}`, tipoReal);
-  await writeFile(join(CARPETA_IMAGENES_TRABAJADORES, nombre), archivo.buffer, { flag: 'wx' });
+  const nombre = await almacenamiento.guardar(CARPETA_IMAGENES_TRABAJADORES, generarNombreImagen(`trabajador-${id}`, tipoReal), archivo.buffer);
 
   const perfil = await prisma.perfilTrabajador.update({
     where: { id },

@@ -1,6 +1,4 @@
 import type { Prisma, PublicacionGanador } from '@prisma/client';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { CAMPO_IMAGEN_GANADOR, CARPETA_IMAGENES_GANADORES } from '../config/multer.js';
 import { prisma } from '../config/prisma.js';
 import { ArchivoInvalidoError, NotFoundError, ValidationError } from '../errors/index.js';
@@ -8,13 +6,13 @@ import type { CambiarEstadoPublicacionInput, ReordenarGaleriaInput } from '../sc
 import type { ActualizarGanadorInput, CrearGanadorInput } from '../schemas/ganadores.schema.js';
 import {
   generarNombreImagen,
-  resolverRutaConfinada,
   tipoImagenPorContenido,
   tipoImagenPorExtension,
 } from '../utils/archivos.js';
 import { diaAFecha, diaDeNegocio, fechaADia } from '../utils/promociones.js';
 import type { ImagenRecibida } from './imagenes-catalogo.service.js';
 import { mapearGanador, mapearGanadorPublico } from './mapeos.js';
+import { almacenamiento } from './almacenamiento.service.js';
 
 export const MAXIMO_GANADORES_PUBLICOS = 12;
 
@@ -51,10 +49,7 @@ function exigirLimiteCoherente(fechaEntrega: string, visibleHasta: string | null
 }
 
 async function borrarArchivo(nombre: string | null): Promise<void> {
-  const ruta = nombre ? resolverRutaConfinada(CARPETA_IMAGENES_GANADORES, nombre) : null;
-  if (ruta) {
-    await rm(ruta, { force: true });
-  }
+  await almacenamiento.eliminar(CARPETA_IMAGENES_GANADORES, nombre);
 }
 
 export async function listarGanadores() {
@@ -171,9 +166,7 @@ export async function guardarImagen(id: number, archivo: ImagenRecibida | undefi
       'El contenido del archivo no corresponde a una imagen JPG, PNG o WEBP válida o no coincide con su extensión',
     );
   }
-  await mkdir(CARPETA_IMAGENES_GANADORES, { recursive: true });
-  const nombre = generarNombreImagen(`ganador-${ganador.id}`, tipoReal);
-  await writeFile(join(CARPETA_IMAGENES_GANADORES, nombre), archivo.buffer, { flag: 'wx' });
+  const nombre = await almacenamiento.guardar(CARPETA_IMAGENES_GANADORES, generarNombreImagen(`ganador-${ganador.id}`, tipoReal), archivo.buffer);
 
   const actualizado = await prisma.publicacionGanador.update({ where: { id }, data: { imagenRuta: nombre } });
   await borrarArchivo(ganador.imagenRuta);

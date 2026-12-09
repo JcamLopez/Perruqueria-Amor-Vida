@@ -1,18 +1,16 @@
-import { existsSync } from 'node:fs';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { CAMPO_ARCHIVO_CONSENTIMIENTO, CARPETA_CONSENTIMIENTOS } from '../config/multer.js';
 import { prisma } from '../config/prisma.js';
 import { ArchivoInvalidoError, NotFoundError, ReglaNegocioError, ValidationError } from '../errors/index.js';
 import {
   generarNombreSeguro,
-  resolverRutaConfinada,
   textoParaNombreArchivo,
   tipoPorContenido,
   tipoPorExtension,
   TIPOS_CONSENTIMIENTO,
 } from '../utils/archivos.js';
 import { mapearEstadoConsentimiento } from './mapeos.js';
+import type { ArchivoUbicado } from './almacenamiento.service.js';
+import { almacenamiento } from './almacenamiento.service.js';
 
 // Datos mínimos del archivo recibido por multer (en memoria).
 export interface ArchivoRecibido {
@@ -20,11 +18,10 @@ export interface ArchivoRecibido {
   buffer: Buffer;
 }
 
-export interface ArchivoConsentimiento {
-  rutaAbsoluta: string;
+export type ArchivoConsentimiento = ArchivoUbicado & {
   mime: string;
   nombreDescarga: string;
-}
+};
 
 async function obtenerMascotaConsentimiento(id: number) {
   const mascota = await prisma.mascota.findUnique({
@@ -63,9 +60,11 @@ export async function guardarConsentimiento(mascotaId: number, archivo: ArchivoR
     );
   }
 
-  await mkdir(CARPETA_CONSENTIMIENTOS, { recursive: true });
-  const nombreArchivo = generarNombreSeguro(`mascota-${mascota.id}`, tipoReal);
-  await writeFile(join(CARPETA_CONSENTIMIENTOS, nombreArchivo), archivo.buffer, { flag: 'wx' });
+  const nombreArchivo = await almacenamiento.guardar(
+    CARPETA_CONSENTIMIENTOS,
+    generarNombreSeguro(`mascota-${mascota.id}`, tipoReal),
+    archivo.buffer,
+  );
 
   const actualizada = await prisma.mascota.update({
     where: { id: mascota.id },
@@ -74,12 +73,7 @@ export async function guardarConsentimiento(mascotaId: number, archivo: ArchivoR
   });
 
   // Con la referencia ya actualizada, se limpia el archivo anterior.
-  const rutaAnterior = mascota.consentimientoRuta
-    ? resolverRutaConfinada(CARPETA_CONSENTIMIENTOS, mascota.consentimientoRuta)
-    : null;
-  if (rutaAnterior) {
-    await rm(rutaAnterior, { force: true });
-  }
+  await almacenamiento.eliminar(CARPETA_CONSENTIMIENTOS, mascota.consentimientoRuta);
 
   return {
     reemplazado: mascota.consentimientoRuta !== null,
@@ -95,14 +89,14 @@ export async function obtenerArchivoConsentimiento(mascotaId: number): Promise<A
   }
 
   const tipo = tipoPorExtension(mascota.consentimientoRuta);
-  const rutaAbsoluta = resolverRutaConfinada(CARPETA_CONSENTIMIENTOS, mascota.consentimientoRuta);
-  if (!tipo || !rutaAbsoluta || !existsSync(rutaAbsoluta)) {
+  const archivo = tipo ? await almacenamiento.ubicar(CARPETA_CONSENTIMIENTOS, mascota.consentimientoRuta) : null;
+  if (!tipo || !archivo) {
     throw new NotFoundError('El archivo del consentimiento no se encontró en el servidor');
   }
 
   const definicion = TIPOS_CONSENTIMIENTO[tipo];
   return {
-    rutaAbsoluta,
+    ...archivo,
     mime: definicion.mime,
     nombreDescarga: `consentimiento-${textoParaNombreArchivo(mascota.nombre)}-${mascota.id}${definicion.extension}`,
   };

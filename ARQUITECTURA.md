@@ -190,6 +190,23 @@ perruqueria-amor-y-vida/
 
 ---
 
+### Almacenamiento de archivos (local o Cloudinary)
+
+Todo archivo subido pasa por `Backend/src/services/almacenamiento.service.ts`, después de validar extensión, MIME y firma binaria. Donde este documento dice `uploads/...`, aplica lo siguiente según el modo:
+
+| | Local (sin variables; siempre en `NODE_ENV=test`) | Nube (`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET`) |
+|---|---|---|
+| Destino | `UPLOADS_DIR/{publico,privado}/<carpeta>` | `perruqueria/{publico,privado}/<carpeta>` |
+| Valor en la BD | nombre del archivo | `secure_url` completa |
+| Privados | fuera de `express.static` | `type: 'authenticated'`; se guarda la URL sin firma |
+
+* Las tres variables se definen juntas o ninguna; si no, el servidor no arranca.
+* Los PDF se suben como `resource_type: 'raw'` y las imágenes como `image`.
+* `mapeos.ts` devuelve tal cual las referencias `http(s)://`; el Frontend (`urlArchivoPublico`) también.
+* Los privados en la nube los descarga el servidor con una URL firmada que vence en 60 s y los reenvía tras validar JWT y permiso, con los mismos encabezados. La URL de Cloudinary no llega al navegador.
+* Al reemplazar o eliminar se borra el archivo anterior. Un fallo del servicio responde `502 ALMACENAMIENTO_NO_DISPONIBLE`.
+* Las referencias antiguas sin URL se siguen buscando en disco. No hay migración automática, y `seed-demo.ts` siempre escribe en disco.
+
 ## 6. Estrategia de SEO Técnico (Área Pública)
 1. **Metadatos dinámicos por ruta:** Configurar `<title>`, `<meta name="description">`, `<link rel="canonical">` y etiquetas **Open Graph** (`og:title`, `og:description`, `og:image`) en cada vista pública (`/`, `/catalogo`, `/fidelizacion`).
 2. **Datos estructurados JSON-LD (`Schema.org`):** Inyectar un bloque `<script type="application/ld+json">` de tipo `LocalBusiness` / `PetStore` en el área pública con nombre del negocio, dirección, ciudad, teléfono, horarios y catálogo de servicios (`hasOfferCatalog`), más `sameAs` con las redes sociales configuradas.

@@ -1,13 +1,11 @@
-import { mkdir, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { CAMPO_IMAGEN_CATALOGO, CARPETA_IMAGENES_CATALOGO } from '../config/multer.js';
 import { ArchivoInvalidoError, ValidationError } from '../errors/index.js';
 import {
   generarNombreImagen,
-  resolverRutaConfinada,
   tipoImagenPorContenido,
   tipoImagenPorExtension,
 } from '../utils/archivos.js';
+import { almacenamiento } from './almacenamiento.service.js';
 
 // Imágenes públicas del catálogo, compartidas por servicios y paquetes.
 
@@ -26,7 +24,7 @@ export function exigirImagen(archivo: ImagenRecibida | undefined, elemento: stri
   return archivo;
 }
 
-// Valida el contenido real y escribe la imagen con un nombre generado en el servidor.
+// Valida el contenido real y guarda la imagen con un nombre generado en el servidor.
 export async function escribirImagenCatalogo(prefijo: string, archivo: ImagenRecibida): Promise<string> {
   // El contenido real debe coincidir con la extensión declarada (multer ya filtró extensión y MIME).
   const tipoDeclarado = tipoImagenPorExtension(archivo.originalname);
@@ -37,15 +35,9 @@ export async function escribirImagenCatalogo(prefijo: string, archivo: ImagenRec
     );
   }
 
-  await mkdir(CARPETA_IMAGENES_CATALOGO, { recursive: true });
-  const nombreArchivo = generarNombreImagen(prefijo, tipoReal);
-  await writeFile(join(CARPETA_IMAGENES_CATALOGO, nombreArchivo), archivo.buffer, { flag: 'wx' });
-  return nombreArchivo;
+  return almacenamiento.guardar(CARPETA_IMAGENES_CATALOGO, generarNombreImagen(prefijo, tipoReal), archivo.buffer);
 }
 
 export async function eliminarImagenCatalogo(nombreArchivo: string | null): Promise<void> {
-  const ruta = nombreArchivo ? resolverRutaConfinada(CARPETA_IMAGENES_CATALOGO, nombreArchivo) : null;
-  if (ruta) {
-    await rm(ruta, { force: true });
-  }
+  await almacenamiento.eliminar(CARPETA_IMAGENES_CATALOGO, nombreArchivo);
 }

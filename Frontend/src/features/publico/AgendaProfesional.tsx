@@ -1,5 +1,6 @@
 import { Check, Users } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { urlArchivoPublico } from '../../config/env';
 import type { TrabajadorAgenda } from '../../types/trabajadores.types';
 import { textoDias } from '../../utils/citas';
 import { cn } from '../../utils/cn';
@@ -15,9 +16,14 @@ function iniciales(nombre: string): string {
 }
 
 export function AvatarProfesional({ nombre, fotoUrl, className }: { nombre: string; fotoUrl: string | null; className?: string }) {
-  return fotoUrl ? (
+  // Sin foto, o si no carga, se muestran las iniciales.
+  const [fotoFallida, setFotoFallida] = useState<string | null>(null);
+  const foto = fotoUrl ? urlArchivoPublico(fotoUrl) : null;
+  const fotoVisible = foto !== fotoFallida ? foto : null;
+  return fotoVisible ? (
     <img
-      src={fotoUrl}
+      src={fotoVisible}
+      onError={() => setFotoFallida(fotoVisible)}
       alt={`Foto de ${nombre}`}
       loading="lazy"
       className={cn('size-12 shrink-0 rounded-full border border-borde bg-superficie object-cover', className)}

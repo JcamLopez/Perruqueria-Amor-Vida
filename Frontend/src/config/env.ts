@@ -10,5 +10,6 @@ export const API_BASE_URL: string = urlApiConfigurada && urlApiConfigurada.lengt
 const ORIGEN_ARCHIVOS: string = /^https?:\/\//.test(API_BASE_URL) ? new URL(API_BASE_URL).origin : '';
 
 export function urlArchivoPublico(ruta: string): string {
-  return `${ORIGEN_ARCHIVOS}${ruta}`;
+  // Las URLs completas (archivos en la nube) se usan tal cual.
+  return /^https?:\/\//i.test(ruta) ? ruta : `${ORIGEN_ARCHIVOS}${ruta}`;
 }

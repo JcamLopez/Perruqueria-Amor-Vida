@@ -1,29 +1,24 @@
-import { existsSync } from 'node:fs';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { CAMPO_FOTO, CARPETA_FOTOS_MASCOTAS, CARPETA_FOTOS_VISITAS } from '../config/multer.js';
 import { prisma } from '../config/prisma.js';
 import { ArchivoInvalidoError, NotFoundError, ReglaNegocioError, ValidationError } from '../errors/index.js';
 import {
   generarNombreImagen,
-  resolverRutaConfinada,
   tipoImagenPorContenido,
   tipoImagenPorExtension,
   TIPOS_IMAGEN_CATALOGO,
 } from '../utils/archivos.js';
+import type { ArchivoUbicado } from './almacenamiento.service.js';
 import type { ArchivoRecibido } from './consentimientos.service.js';
 import { urlFotoMascota, urlFotoVisita } from './mapeos.js';
+import { almacenamiento } from './almacenamiento.service.js';
 
-export interface ArchivoFoto {
-  rutaAbsoluta: string;
-  mime: string;
-}
+export type ArchivoFoto = ArchivoUbicado & { mime: string };
 
 // ---------------------------------------------------------------------------
 // Operaciones comunes sobre archivos
 // ---------------------------------------------------------------------------
 
-// Valida la foto recibida (multer ya filtró extensión, MIME y tamaño) y la escribe con un nombre generado.
+// Valida la foto recibida (multer ya filtró extensión, MIME y tamaño) y la guarda con un nombre generado.
 async function escribirFoto(carpeta: string, prefijo: string, archivo: ArchivoRecibido | undefined): Promise<string> {
   if (!archivo) {
     throw new ValidationError('Debes adjuntar la foto', [
@@ -38,30 +33,19 @@ async function escribirFoto(carpeta: string, prefijo: string, archivo: ArchivoRe
       'El contenido del archivo no corresponde a una imagen JPG, PNG o WEBP válida o no coincide con su extensión',
     );
   }
-  await mkdir(carpeta, { recursive: true });
-  const nombre = generarNombreImagen(prefijo, tipoReal);
-  await writeFile(join(carpeta, nombre), archivo.buffer, { flag: 'wx' });
-  return nombre;
+  return almacenamiento.guardar(carpeta, generarNombreImagen(prefijo, tipoReal), archivo.buffer);
 }
 
-// Borra un archivo guardado, solo si su nombre queda confinado en la carpeta.
-async function borrarFoto(carpeta: string, nombre: string | null): Promise<void> {
-  const ruta = nombre ? resolverRutaConfinada(carpeta, nombre) : null;
-  if (ruta) {
-    await rm(ruta, { force: true });
-  }
-}
-
-function ubicarFoto(carpeta: string, nombre: string | null, mensajeSinFoto: string): ArchivoFoto {
+async function ubicarFoto(carpeta: string, nombre: string | null, mensajeSinFoto: string): Promise<ArchivoFoto> {
   if (!nombre) {
     throw new NotFoundError(mensajeSinFoto);
   }
   const tipo = tipoImagenPorExtension(nombre);
-  const rutaAbsoluta = resolverRutaConfinada(carpeta, nombre);
-  if (!tipo || !rutaAbsoluta || !existsSync(rutaAbsoluta)) {
+  const archivo = tipo ? await almacenamiento.ubicar(carpeta, nombre) : null;
+  if (!tipo || !archivo) {
     throw new NotFoundError('El archivo de la foto no se encontró en el servidor');
   }
-  return { rutaAbsoluta, mime: TIPOS_IMAGEN_CATALOGO[tipo].mime };
+  return { ...archivo, mime: TIPOS_IMAGEN_CATALOGO[tipo].mime };
 }
 
 // ---------------------------------------------------------------------------
@@ -92,7 +76,7 @@ export async function guardarFotoMascota(mascotaId: number, archivo: ArchivoReci
     select: { id: true, fotoRuta: true, fotoActualizadaEn: true },
   });
   // Con la referencia ya actualizada, se limpia el archivo anterior.
-  await borrarFoto(CARPETA_FOTOS_MASCOTAS, mascota.fotoRuta);
+  await almacenamiento.eliminar(CARPETA_FOTOS_MASCOTAS, mascota.fotoRuta);
   return { reemplazada: mascota.fotoRuta !== null, fotoUrl: urlFotoMascota(actualizada) };
 }
 
@@ -102,7 +86,7 @@ export async function eliminarFotoMascota(mascotaId: number): Promise<void> {
     throw new NotFoundError('La mascota no tiene una foto cargada');
   }
   await prisma.mascota.update({ where: { id: mascota.id }, data: { fotoRuta: null, fotoActualizadaEn: null } });
-  await borrarFoto(CARPETA_FOTOS_MASCOTAS, mascota.fotoRuta);
+  await almacenamiento.eliminar(CARPETA_FOTOS_MASCOTAS, mascota.fotoRuta);
 }
 
 export async function obtenerArchivoFotoMascota(mascotaId: number): Promise<ArchivoFoto> {
@@ -136,7 +120,7 @@ export async function guardarFotoVisita(ordenId: number, archivo: ArchivoRecibid
     data: { fotoRuta: nombre, fotoActualizadaEn: new Date() },
     select: { id: true, fotoRuta: true, fotoActualizadaEn: true },
   });
-  await borrarFoto(CARPETA_FOTOS_VISITAS, orden.fotoRuta);
+  await almacenamiento.eliminar(CARPETA_FOTOS_VISITAS, orden.fotoRuta);
   return { reemplazada: orden.fotoRuta !== null, fotoUrl: urlFotoVisita(actualizada) };
 }
 
@@ -146,7 +130,7 @@ export async function eliminarFotoVisita(ordenId: number): Promise<void> {
     throw new NotFoundError('La orden no tiene una foto de la visita');
   }
   await prisma.ordenServicio.update({ where: { id: orden.id }, data: { fotoRuta: null, fotoActualizadaEn: null } });
-  await borrarFoto(CARPETA_FOTOS_VISITAS, orden.fotoRuta);
+  await almacenamiento.eliminar(CARPETA_FOTOS_VISITAS, orden.fotoRuta);
 }
 
 export async function obtenerArchivoFotoVisita(ordenId: number): Promise<ArchivoFoto> {
