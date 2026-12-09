@@ -1,11 +1,13 @@
-import { Fragment } from 'react';
+import { Fragment, useMemo } from 'react';
 import { CalendarPlus, Gift, Heart, ShieldCheck, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { CatalogoPublico } from '../../types/publico.types';
 import { cn } from '../../utils/cn';
 import { CifrasClave } from './CifrasClave';
 import { CintaCinetica } from './CintaCinetica';
+import { elementosVitrina } from './elementosVitrina';
 import { LogoParticulas } from './LogoParticulas';
+import { VitrinaPortada } from './VitrinaPortada';
 
 interface PortadaPublicaProps {
   nombre: string;
@@ -53,19 +55,21 @@ export function PortadaPublica({ nombre, ciudad, descripcion, catalogo, agendar 
   ];
 
   const lugar = catalogo?.negocio.barrio || ciudad;
+  // Con trabajos reales (fotos o videos) la vitrina es la protagonista; si no, el logo.
+  const elementos = useMemo(() => (catalogo ? elementosVitrina(catalogo) : []), [catalogo]);
 
   return (
     <>
     <section className="relative bg-crema">
       {/* En celular la barra superior ya tiene WhatsApp: el flotante espera a que pase la portada. */}
       <span aria-hidden data-whatsapp-visible className="pointer-events-none absolute inset-0 sm:hidden" />
-      <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-x-14 lg:py-24">
-        <div className="flex min-w-0 flex-col items-start gap-6">
+      <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-12 lg:gap-x-10 lg:py-20">
+        <div className="flex min-w-0 flex-col items-start gap-6 lg:col-span-5">
           <p className="inline-flex items-center gap-2 rounded-full border border-marca-100 bg-superficie px-4 py-1.5 text-sm font-semibold text-marca-700">
             <Sparkles aria-hidden className="size-4" />
             {ciudad ? `Tu spa de mascotas en ${ciudad}` : 'Peluquería y spa para mascotas'}
           </p>
-          <h1 className="text-4xl leading-[1.1] font-extrabold tracking-tight text-texto sm:text-5xl lg:text-6xl">
+          <h1 className="text-4xl leading-[1.1] font-extrabold tracking-tight text-texto sm:text-5xl">
             {TITULAR.map(({ texto, marca }, indice) => (
               <Fragment key={indice}>
                 <span className="palabra-titular">
@@ -108,9 +112,13 @@ export function PortadaPublica({ nombre, ciudad, descripcion, catalogo, agendar 
             ))}
           </ul>
         </div>
-        {/* En móvil el logo va antes del titular para que se vea cómo se arma. */}
-        <div className="order-first min-w-0 lg:order-none">
-          <TarjetaLogo nombre={nombre} lugar={lugar} />
+        {/* En móvil va antes del titular para que lo primero que se vea sean los trabajos. */}
+        <div className="order-first min-w-0 lg:order-none lg:col-span-7">
+          {elementos.length > 0 ? (
+            <VitrinaPortada elementos={elementos} agendar={agendar} />
+          ) : (
+            <TarjetaLogo nombre={nombre} lugar={lugar} />
+          )}
         </div>
       </div>
     </section>

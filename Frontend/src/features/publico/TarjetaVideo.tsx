@@ -14,7 +14,16 @@ export type VideoMostrable = Pick<
 const ICONO_PLATAFORMA = { YOUTUBE: IconoYoutube, INSTAGRAM: IconoInstagram, TIKTOK: IconoTiktok } as const;
 
 // YouTube: fachada con portada y el reproductor sin cookies solo al hacer clic.
-function ReproductorYoutube({ publicacion, youtubeId }: { publicacion: VideoMostrable; youtubeId: string }) {
+export function ReproductorYoutube({
+  publicacion,
+  youtubeId,
+  onReproducir,
+}: {
+  publicacion: VideoMostrable;
+  youtubeId: string;
+  // Avisa al padre (p. ej. para detener una rotación automática).
+  onReproducir?: () => void;
+}) {
   const [reproduciendo, setReproduciendo] = useState(false);
   const portada = publicacion.miniaturaUrl ? urlArchivoPublico(publicacion.miniaturaUrl) : portadaYoutube(youtubeId);
 
@@ -32,7 +41,10 @@ function ReproductorYoutube({ publicacion, youtubeId }: { publicacion: VideoMost
   return (
     <button
       type="button"
-      onClick={() => setReproduciendo(true)}
+      onClick={() => {
+        setReproduciendo(true);
+        onReproducir?.();
+      }}
       aria-label={`Reproducir video: ${publicacion.titulo}`}
       className="group absolute inset-0 focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-acento-500"
     >
@@ -58,7 +70,7 @@ function ReproductorYoutube({ publicacion, youtubeId }: { publicacion: VideoMost
 }
 
 // Instagram y TikTok bloquean la reproducción incrustada en muchos celulares: se abren en su app o pestaña.
-function PortadaExterna({ publicacion }: { publicacion: VideoMostrable }) {
+export function PortadaExterna({ publicacion }: { publicacion: VideoMostrable }) {
   const Icono = publicacion.plataforma ? ICONO_PLATAFORMA[publicacion.plataforma] : Play;
   return (
     <a
