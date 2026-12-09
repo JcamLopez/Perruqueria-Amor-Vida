@@ -7,7 +7,7 @@ export const NOMBRE_COOKIE_SESION = 'sesion_amor_vida';
 // Opciones comunes para establecer y limpiar la cookie (sin maxAge, que solo aplica al establecerla).
 const opcionesBase: CookieOptions = {
   httpOnly: true,
-  sameSite: 'lax',
+  sameSite: env.NODE_ENV === 'production' ? 'none' : 'lax',
   secure: env.NODE_ENV === 'production',
   path: '/',
 };
