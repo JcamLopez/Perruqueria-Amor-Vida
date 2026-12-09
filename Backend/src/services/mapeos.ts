@@ -18,7 +18,7 @@ import {
 import {
   URL_IMAGENES_CATALOGO,
   URL_IMAGENES_GALERIA,
-  URL_IMAGENES_GANADORES,
+  URL_IMAGENES_ADOPCION, URL_IMAGENES_GANADORES,
   URL_IMAGENES_TRABAJADORES,
 } from '../config/multer.js';
 import { analizarEnlaceVideo } from '../utils/enlaces.js';
@@ -892,4 +892,39 @@ export function mapearTrabajadorDeCita(
   return perfil
     ? { id: perfil.id, nombrePublico: perfil.nombrePublico, fotoUrl: urlFotoTrabajador(perfil.fotoRuta), usuarioId: perfil.usuarioId }
     : null;
+}
+
+type AnimalConFotos = Prisma.AnimalAdopcionGetPayload<{ include: { fotos: true } }>;
+
+const urlFotoAdopcion = (ruta: string) => `${URL_IMAGENES_ADOPCION}/${ruta}`;
+
+const datosAnimal = (animal: AnimalConFotos) => ({
+  id: animal.id,
+  nombre: animal.nombre,
+  especie: animal.especie,
+  tamano: animal.tamano,
+  sexo: animal.sexo,
+  edadAproximada: animal.edadAproximada,
+  raza: animal.raza,
+  vacunado: animal.vacunado,
+  esterilizado: animal.esterilizado,
+  descripcion: animal.descripcion,
+});
+
+// Vitrina pública: sin estado, orden ni fechas. La primera imagen es la portada.
+export function mapearAnimalPublico(animal: AnimalConFotos) {
+  return { ...datosAnimal(animal), imagenes: animal.fotos.map((foto) => urlFotoAdopcion(foto.ruta)) };
+}
+
+export function mapearAnimalAdopcion(animal: AnimalConFotos) {
+  return {
+    ...datosAnimal(animal),
+    fotos: animal.fotos.map((foto) => ({ id: foto.id, url: urlFotoAdopcion(foto.ruta) })),
+    estado: animal.estado,
+    orden: animal.orden,
+    visiblePublico: animal.visiblePublico,
+    activo: animal.activo,
+    creadoEn: animal.creadoEn,
+    actualizadoEn: animal.actualizadoEn,
+  };
 }

@@ -2,6 +2,7 @@ import { Heart } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { CREDITOS } from '../../config/creditos';
 import type { EnlaceSeccion } from './EncabezadoPublico';
+import { EnlaceNavegacion } from './EnlaceNavegacion';
 import { RedesSociales, type RedesNegocio } from './RedesSociales';
 
 interface PiePublicoProps {
@@ -25,9 +26,9 @@ export function PiePublico({ nombre, enlaces, sesionIniciada, redes }: PiePublic
           <ul className="grid grid-cols-2 gap-x-10 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-6">
             {enlaces.map((enlace) => (
               <li key={enlace.href}>
-                <a href={enlace.href} className="text-sm font-medium text-texto hover:text-marca-700">
+                <EnlaceNavegacion href={enlace.href} className="text-sm font-medium text-texto hover:text-marca-700">
                   {enlace.texto}
-                </a>
+                </EnlaceNavegacion>
               </li>
             ))}
           </ul>

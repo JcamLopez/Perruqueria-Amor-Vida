@@ -1,12 +1,20 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { consultarFidelizacion, obtenerCatalogo } from '../services/publico.service';
-import { CLAVE_CATALOGO_PUBLICO } from './clavesConsulta';
+import { consultarFidelizacion, obtenerAdopcionPublica, obtenerCatalogo } from '../services/publico.service';
+import { CLAVE_ADOPCION_PUBLICA, CLAVE_CATALOGO_PUBLICO } from './clavesConsulta';
 
 export function useCatalogoPublico() {
   return useQuery({
     queryKey: CLAVE_CATALOGO_PUBLICO,
     queryFn: ({ signal }) => obtenerCatalogo(signal),
     staleTime: 0,
+  });
+}
+
+export function useAdopcionPublica() {
+  return useQuery({
+    queryKey: CLAVE_ADOPCION_PUBLICA,
+    queryFn: ({ signal }) => obtenerAdopcionPublica(signal),
+    staleTime: 60_000,
   });
 }
 

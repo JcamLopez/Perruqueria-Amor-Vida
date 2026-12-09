@@ -636,3 +636,52 @@ model HorarioTrabajador {
   @@unique([trabajadorId, diaSemana])
   @@map("horarios_trabajador")
 }
+
+enum SexoAnimal {
+  MACHO
+  HEMBRA
+}
+
+enum EstadoAdopcion {
+  DISPONIBLE
+  ADOPTADO
+}
+
+// Vitrina de adopción: animales que no son clientes (sin relación con Mascota ni Propietario).
+// En la web solo se muestran; la adopción se gestiona por WhatsApp o en el local.
+model AnimalAdopcion {
+  id             Int            @id @default(autoincrement())
+  nombre         String         @db.VarChar(60)
+  especie        Especie
+  tamano         TamanoMascota
+  sexo           SexoAnimal
+  edadAproximada String         @map("edad_aproximada") @db.VarChar(40)
+  raza           String?        @db.VarChar(60)
+  vacunado       Boolean        @default(false)
+  esterilizado   Boolean        @default(false)
+  descripcion    String         @db.VarChar(1000)
+  estado         EstadoAdopcion @default(DISPONIBLE)
+  orden          Int            @default(0)
+  visiblePublico Boolean        @default(true) @map("visible_publico")
+  activo         Boolean        @default(true)
+  creadoEn       DateTime       @default(now()) @map("creado_en")
+  actualizadoEn  DateTime       @updatedAt @map("actualizado_en")
+
+  fotos FotoAdopcion[]
+
+  @@index([orden])
+  @@map("animales_adopcion")
+}
+
+// Hasta 5 por animal (uploads/publico/adopcion); la de menor orden es la portada.
+model FotoAdopcion {
+  id       Int    @id @default(autoincrement())
+  animalId Int    @map("animal_id")
+  ruta     String @db.VarChar(255)
+  orden    Int    @default(0)
+
+  animal AnimalAdopcion @relation(fields: [animalId], references: [id], onDelete: Cascade)
+
+  @@index([animalId, orden])
+  @@map("fotos_adopcion")
+}

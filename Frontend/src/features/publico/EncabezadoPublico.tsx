@@ -2,6 +2,7 @@ import { CalendarPlus, Lock, Menu, MessageCircle, X } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '../../utils/cn';
+import { EnlaceNavegacion } from './EnlaceNavegacion';
 
 export interface EnlaceSeccion {
   href: string;
@@ -65,12 +66,12 @@ export function EncabezadoPublico({ nombre, enlaces, whatsapp, agendar, sesionIn
           <ul className="flex items-center gap-1">
             {enlaces.map((enlace) => (
               <li key={enlace.href}>
-                <a
+                <EnlaceNavegacion
                   href={enlace.href}
                   className="rounded-full px-2.5 py-2 text-sm font-semibold whitespace-nowrap text-texto transition-colors hover:bg-marca-50 hover:text-marca-700"
                 >
                   {enlace.texto}
-                </a>
+                </EnlaceNavegacion>
               </li>
             ))}
           </ul>
@@ -150,13 +151,13 @@ export function EncabezadoPublico({ nombre, enlaces, whatsapp, agendar, sesionIn
             )}
             {enlaces.map((enlace) => (
               <li key={enlace.href}>
-                <a
+                <EnlaceNavegacion
                   href={enlace.href}
                   onClick={() => setAbierto(false)}
                   className="flex h-12 items-center rounded-control px-3 text-base font-semibold text-texto hover:bg-marca-50 hover:text-marca-700"
                 >
                   {enlace.texto}
-                </a>
+                </EnlaceNavegacion>
               </li>
             ))}
             <li className="mt-2 border-t border-borde px-3 pt-4 pb-2 sm:hidden">{enlaceSesion}</li>

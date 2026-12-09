@@ -10,8 +10,10 @@ import { SoloInvitadoRoute } from './SoloInvitadoRoute';
 
 // El panel y el login se cargan solo cuando se visitan: la página pública queda liviana.
 const PaginaAgendar = lazy(() => import('../pages/PaginaAgendar').then((m) => ({ default: m.PaginaAgendar })));
+const PaginaAdopcion = lazy(() => import('../pages/PaginaAdopcion').then((m) => ({ default: m.PaginaAdopcion })));
 const PanelLayout = lazy(() => import('../layouts/PanelLayout').then((m) => ({ default: m.PanelLayout })));
 const LoginPage = lazy(() => import('../pages/LoginPage').then((m) => ({ default: m.LoginPage })));
+const AdopcionPage = lazy(() => import('../pages/panel/AdopcionPage').then((m) => ({ default: m.AdopcionPage })));
 const CategoriasPage = lazy(() => import('../pages/panel/CategoriasPage').then((m) => ({ default: m.CategoriasPage })));
 const FidelizacionEntregasPage = lazy(() => import('../pages/panel/FidelizacionEntregasPage').then((m) => ({ default: m.FidelizacionEntregasPage })));
 const FidelizacionPage = lazy(() => import('../pages/panel/FidelizacionPage').then((m) => ({ default: m.FidelizacionPage })));
@@ -45,6 +47,7 @@ const DatosNegocioPage = lazy(() => import('../pages/panel/DatosNegocioPage').th
 const router = createBrowserRouter([
   { path: '/', element: <InicioPublicoPage /> },
   { path: '/agendar', element: <PaginaAgendar /> },
+  { path: '/adopcion', element: <PaginaAdopcion /> },
   {
     element: <SoloInvitadoRoute />,
     children: [{ path: '/login', element: <LoginPage /> }],
@@ -59,6 +62,14 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <RedirigirInicio /> },
       { path: 'inicio', element: <InicioPanelPage /> },
+      {
+        path: 'adopcion',
+        element: (
+          <ProtectedRoute permiso={PERMISOS.configuracionGestionar}>
+            <AdopcionPage />
+          </ProtectedRoute>
+        ),
+      },
       {
         path: 'ganadores',
         element: (
