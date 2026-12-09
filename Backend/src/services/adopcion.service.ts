@@ -1,6 +1,4 @@
 import type { Prisma } from '@prisma/client';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { CAMPO_FOTO_ADOPCION, CARPETA_IMAGENES_ADOPCION } from '../config/multer.js';
 import { prisma } from '../config/prisma.js';
 import { ArchivoInvalidoError, NotFoundError, ReglaNegocioError, ValidationError } from '../errors/index.js';
@@ -8,12 +6,12 @@ import type { AnimalAdopcionInput, EstadoAdopcionInput } from '../schemas/adopci
 import type { ReordenarGaleriaInput } from '../schemas/galeria.schema.js';
 import {
   generarNombreImagen,
-  resolverRutaConfinada,
   tipoImagenPorContenido,
   tipoImagenPorExtension,
 } from '../utils/archivos.js';
 import type { ImagenRecibida } from './imagenes-catalogo.service.js';
 import { mapearAnimalAdopcion, mapearAnimalPublico } from './mapeos.js';
+import { almacenamiento } from './almacenamiento.service.js';
 
 export const MAXIMO_FOTOS_ADOPCION = 5;
 
@@ -32,10 +30,7 @@ async function obtenerEntidad(id: number) {
 }
 
 async function borrarArchivo(nombre: string): Promise<void> {
-  const ruta = resolverRutaConfinada(CARPETA_IMAGENES_ADOPCION, nombre);
-  if (ruta) {
-    await rm(ruta, { force: true });
-  }
+  await almacenamiento.eliminar(CARPETA_IMAGENES_ADOPCION, nombre);
 }
 
 function exigirListaCompleta(ids: number[], existentes: Array<{ id: number }>, mensaje: string): void {
@@ -137,8 +132,12 @@ export async function agregarFoto(id: number, archivo: ImagenRecibida | undefine
       'El contenido del archivo no corresponde a una imagen JPG, PNG o WEBP válida o no coincide con su extensión',
     );
   }
-  await mkdir(CARPETA_IMAGENES_ADOPCION, { recursive: true });
-  const nombre = generarNombreImagen(`adopcion-${id}`, tipoReal);
+  // Se sube antes de la transacción para no retener el bloqueo mientras responde el almacén.
+  const nombre = await almacenamiento.guardar(
+    CARPETA_IMAGENES_ADOPCION,
+    generarNombreImagen(`adopcion-${id}`, tipoReal),
+    archivo.buffer,
+  );
 
   await prisma.$transaction(async (tx) => {
     // Escribir primero la fila del animal la bloquea: dos subidas a la vez no superan el máximo.
@@ -152,7 +151,11 @@ export async function agregarFoto(id: number, archivo: ImagenRecibida | undefine
       throw new ReglaNegocioError(`Cada animal admite máximo ${MAXIMO_FOTOS_ADOPCION} fotos`);
     }
     await tx.fotoAdopcion.create({ data: { animalId: id, ruta: nombre, orden: (_max.orden ?? 0) + 1 } });
-    await writeFile(join(CARPETA_IMAGENES_ADOPCION, nombre), archivo.buffer, { flag: 'wx' });
+    // ReadCommitted: el conteo ve lo que confirmó quien tenía el bloqueo.
+  }, { isolationLevel: 'ReadCommitted' }).catch(async (error: unknown) => {
+    // La foto no quedó registrada: no se deja el archivo huérfano.
+    await borrarArchivo(nombre);
+    throw error;
   });
   return obtenerAnimal(id);
 }

@@ -1,6 +1,4 @@
 import type { Prisma } from '@prisma/client';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { CAMPO_FOTO_NOTICIA, CAMPO_IMAGEN_NOTICIA, CARPETA_IMAGENES_NOTICIAS } from '../config/multer.js';
 import { prisma } from '../config/prisma.js';
 import { ArchivoInvalidoError, NotFoundError, ReglaNegocioError, ValidationError } from '../errors/index.js';
@@ -13,7 +11,6 @@ import type {
 } from '../schemas/noticias.schema.js';
 import {
   generarNombreImagen,
-  resolverRutaConfinada,
   tipoImagenPorContenido,
   tipoImagenPorExtension,
 } from '../utils/archivos.js';
@@ -22,6 +19,7 @@ import { diaAFecha, diaDeNegocio, estaVigente, fechaADia, mejorPromocionDeItem }
 import { generarSlug } from '../utils/slug.js';
 import type { ImagenRecibida } from './imagenes-catalogo.service.js';
 import { mapearItemPublico, mapearNoticiaResumen, urlPortadaNoticia, videoPublicoNoticia } from './mapeos.js';
+import { almacenamiento } from './almacenamiento.service.js';
 
 export const MAXIMO_FOTOS_NOTICIA = 5;
 
@@ -87,10 +85,7 @@ async function obtenerEntidad(id: number): Promise<NoticiaConItem> {
 }
 
 async function borrarArchivo(nombre: string | null): Promise<void> {
-  const ruta = nombre ? resolverRutaConfinada(CARPETA_IMAGENES_NOTICIAS, nombre) : null;
-  if (ruta) {
-    await rm(ruta, { force: true });
-  }
+  await almacenamiento.eliminar(CARPETA_IMAGENES_NOTICIAS, nombre);
 }
 
 const idActual = (noticia: NoticiaConItem, tipo: TipoRecomendacion) =>
@@ -236,9 +231,7 @@ function exigirImagen(archivo: ImagenRecibida | undefined, campo: string) {
 export async function guardarPortada(id: number, archivo: ImagenRecibida | undefined) {
   const { buffer, tipo } = exigirImagen(archivo, CAMPO_IMAGEN_NOTICIA);
   const noticia = await obtenerEntidad(id);
-  await mkdir(CARPETA_IMAGENES_NOTICIAS, { recursive: true });
-  const nombre = generarNombreImagen(`noticia-${id}`, tipo);
-  await writeFile(join(CARPETA_IMAGENES_NOTICIAS, nombre), buffer, { flag: 'wx' });
+  const nombre = await almacenamiento.guardar(CARPETA_IMAGENES_NOTICIAS, generarNombreImagen(`noticia-${id}`, tipo), buffer);
 
   const actualizada = await prisma.noticia.update({ where: { id }, data: { imagenRuta: nombre }, include: CON_ITEM });
   await borrarArchivo(noticia.imagenRuta);
@@ -258,8 +251,12 @@ export async function eliminarPortada(id: number) {
 export async function agregarFoto(id: number, archivo: ImagenRecibida | undefined) {
   const { buffer, tipo } = exigirImagen(archivo, CAMPO_FOTO_NOTICIA);
   await obtenerEntidad(id);
-  await mkdir(CARPETA_IMAGENES_NOTICIAS, { recursive: true });
-  const nombre = generarNombreImagen(`noticia-${id}-foto`, tipo);
+  // Se sube antes de la transacción para no retener el bloqueo mientras responde el almacén.
+  const nombre = await almacenamiento.guardar(
+    CARPETA_IMAGENES_NOTICIAS,
+    generarNombreImagen(`noticia-${id}-foto`, tipo),
+    buffer,
+  );
 
   await prisma.$transaction(async (tx) => {
     // Escribir primero la fila de la noticia la bloquea: dos subidas a la vez no superan el máximo.
@@ -273,9 +270,12 @@ export async function agregarFoto(id: number, archivo: ImagenRecibida | undefine
       throw new ReglaNegocioError(`Cada noticia admite máximo ${MAXIMO_FOTOS_NOTICIA} fotos adicionales`);
     }
     await tx.imagenNoticia.create({ data: { noticiaId: id, ruta: nombre, orden: (_max.orden ?? 0) + 1 } });
-    await writeFile(join(CARPETA_IMAGENES_NOTICIAS, nombre), buffer, { flag: 'wx' });
     // ReadCommitted: el conteo ve lo que confirmó quien tenía el bloqueo.
-  }, { isolationLevel: 'ReadCommitted' });
+  }, { isolationLevel: 'ReadCommitted' }).catch(async (error: unknown) => {
+    // La foto no quedó registrada: no se deja el archivo huérfano.
+    await borrarArchivo(nombre);
+    throw error;
+  });
   return obtenerNoticia(id);
 }
 

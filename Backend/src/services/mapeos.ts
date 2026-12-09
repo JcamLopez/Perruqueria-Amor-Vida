@@ -21,6 +21,7 @@ import {
   URL_IMAGENES_ADOPCION, URL_IMAGENES_NOTICIAS, URL_IMAGENES_GANADORES,
   URL_IMAGENES_TRABAJADORES,
 } from '../config/multer.js';
+import { esUrlAbsoluta } from './almacenamiento.service.js';
 import { analizarEnlaceVideo } from '../utils/enlaces.js';
 import { tipoPorExtension } from '../utils/archivos.js';
 import { calcularEdad, formatearFechaCalendario } from '../utils/edad.js';
@@ -31,6 +32,12 @@ import { estadoVigencia, estaVigente, diaDeNegocio, fechaADia } from '../utils/p
 
 // Transforman entidades de Prisma a la forma pública de la API.
 // Nunca incluyen passwordHash ni rutas internas de archivos.
+
+// La BD guarda el nombre del archivo local o la URL completa del almacén en la nube.
+const urlConPrefijo = (prefijo: string, referencia: string) =>
+  esUrlAbsoluta(referencia) ? referencia : `${prefijo}/${referencia}`;
+export const urlPublica = (prefijo: string, referencia: string | null) =>
+  referencia ? urlConPrefijo(prefijo, referencia) : null;
 
 export interface UsuarioConRol {
   id: number;
@@ -224,7 +231,7 @@ function mapearItemCatalogo(item: ItemCatalogoPlano) {
     nombre: item.nombre,
     descripcion: item.descripcion,
     precio: item.precio.toNumber(),
-    imagenUrl: item.imagenUrl ? `${URL_IMAGENES_CATALOGO}/${item.imagenUrl}` : null,
+    imagenUrl: urlImagen(item.imagenUrl),
     visiblePublico: item.visiblePublico,
     activo: item.activo,
   };
@@ -435,7 +442,7 @@ export function mapearProducto(producto: Producto & { categoria: CategoriaProduc
     stockActual: producto.stockActual,
     stockMinimo: producto.stockMinimo,
     fechaVencimiento: producto.fechaVencimiento ? fechaADia(producto.fechaVencimiento) : null,
-    imagenUrl: producto.imagenUrl ? `${URL_IMAGENES_CATALOGO}/${producto.imagenUrl}` : null,
+    imagenUrl: urlImagen(producto.imagenUrl),
     visiblePublico: producto.visiblePublico,
     activo: producto.activo,
     alertas: calcularAlertas(producto),
@@ -608,7 +615,7 @@ export function mapearNegocio(registro: ConfiguracionNegocio | null, nombrePorDe
   };
 }
 
-const urlImagen = (archivo: string | null) => (archivo ? `${URL_IMAGENES_CATALOGO}/${archivo}` : null);
+const urlImagen = (archivo: string | null) => urlPublica(URL_IMAGENES_CATALOGO, archivo);
 
 export interface PromocionDeItem {
   nombre: string;
@@ -716,7 +723,7 @@ export function mapearProgresoPublico(
 // Galería pública "Transformaciones y videos"
 // ---------------------------------------------------------------------------
 
-const urlImagenGaleria = (archivo: string | null) => (archivo ? `${URL_IMAGENES_GALERIA}/${archivo}` : null);
+const urlImagenGaleria = (archivo: string | null) => urlPublica(URL_IMAGENES_GALERIA, archivo);
 
 function datosVideo(videoUrl: string | null) {
   const video = videoUrl ? analizarEnlaceVideo(videoUrl) : null;
@@ -769,7 +776,7 @@ export function mapearGanadorPublico(ganador: PublicacionGanador) {
     categoriaPeriodo: ganador.categoriaPeriodo,
     etiquetaPeriodo: ganador.etiquetaPeriodo,
     mensaje: ganador.mensaje,
-    imagenUrl: ganador.imagenRuta ? `${URL_IMAGENES_GANADORES}/${ganador.imagenRuta}` : null,
+    imagenUrl: urlPublica(URL_IMAGENES_GANADORES, ganador.imagenRuta),
     fechaEntrega: fechaADia(ganador.fechaEntrega),
   };
 }
@@ -841,7 +848,7 @@ export function mapearCita(cita: CitaCompleta) {
 // Trabajadores
 // ---------------------------------------------------------------------------
 
-const urlFotoTrabajador = (ruta: string | null) => (ruta ? `${URL_IMAGENES_TRABAJADORES}/${ruta}` : null);
+const urlFotoTrabajador = (ruta: string | null) => urlPublica(URL_IMAGENES_TRABAJADORES, ruta);
 
 export type TrabajadorCompleto = Prisma.PerfilTrabajadorGetPayload<{
   include: { usuario: { include: { rol: true } }; horarios: true };
@@ -896,7 +903,7 @@ export function mapearTrabajadorDeCita(
 
 type AnimalConFotos = Prisma.AnimalAdopcionGetPayload<{ include: { fotos: true } }>;
 
-const urlFotoAdopcion = (ruta: string) => `${URL_IMAGENES_ADOPCION}/${ruta}`;
+const urlFotoAdopcion = (ruta: string) => urlConPrefijo(URL_IMAGENES_ADOPCION, ruta);
 
 const datosAnimal = (animal: AnimalConFotos) => ({
   id: animal.id,
@@ -929,7 +936,7 @@ export function mapearAnimalAdopcion(animal: AnimalConFotos) {
   };
 }
 
-export const urlPortadaNoticia = (ruta: string | null) => (ruta ? `${URL_IMAGENES_NOTICIAS}/${ruta}` : null);
+export const urlPortadaNoticia = (ruta: string | null) => urlPublica(URL_IMAGENES_NOTICIAS, ruta);
 
 // Tarjeta pública: sin id, orden, estados, rutas internas ni relaciones.
 // Imagen: portada, si no la miniatura de YouTube, si no la primera foto adicional.

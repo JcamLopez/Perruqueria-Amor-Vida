@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
-import type { MouseEvent, ReactNode } from 'react';
+import { useState, type MouseEvent, type ReactNode } from 'react';
+import { urlArchivoPublico } from '../../config/env';
 import type { ItemPublico } from '../../types/publico.types';
 import { cn } from '../../utils/cn';
 import { formatearCOP } from '../../utils/moneda';
@@ -36,6 +37,10 @@ export function TarjetaItem({
   onAbrir,
 }: TarjetaItemProps) {
   const rebajado = item.promocion?.precioPromocional ?? null;
+  // Si la foto no carga se muestra el respaldo; con otra URL se vuelve a intentar.
+  const [fotoFallida, setFotoFallida] = useState<string | null>(null);
+  const foto = item.imagenUrl ? urlArchivoPublico(item.imagenUrl) : null;
+  const fotoVisible = foto !== fotoFallida ? foto : null;
   const abrirDesdeTarjeta = (evento: MouseEvent<HTMLElement>) => {
     // Los enlaces y botones internos conservan su propia acción.
     if (evento.target instanceof Element && evento.target.closest('a, button')) return;
@@ -56,13 +61,14 @@ export function TarjetaItem({
           className={cn(
             'relieve-imagen overflow-hidden rounded-t-[calc(var(--radius-tarjeta)-1px)] bg-marca-50',
             // Sin foto, en móvil el respaldo es más bajo para no alargar la página.
-            item.imagenUrl ? 'aspect-[4/3]' : 'aspect-[16/7] sm:aspect-[4/3]',
+            fotoVisible ? 'aspect-[4/3]' : 'aspect-[16/7] sm:aspect-[4/3]',
           )}
         >
-          {item.imagenUrl ? (
+          {fotoVisible ? (
             <img
-              src={item.imagenUrl}
+              src={fotoVisible}
               alt={alt}
+              onError={() => setFotoFallida(fotoVisible)}
               loading="lazy"
               decoding="async"
               className={cn(

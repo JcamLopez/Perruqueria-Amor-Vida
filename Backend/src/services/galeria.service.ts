@@ -1,6 +1,4 @@
 import type { Prisma, PublicacionGaleria } from '@prisma/client';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { CAMPO_IMAGEN_GALERIA, CARPETA_IMAGENES_GALERIA } from '../config/multer.js';
 import { prisma } from '../config/prisma.js';
 import { ArchivoInvalidoError, NotFoundError, ReglaNegocioError, ValidationError } from '../errors/index.js';
@@ -13,12 +11,12 @@ import type {
 } from '../schemas/galeria.schema.js';
 import {
   generarNombreImagen,
-  resolverRutaConfinada,
   tipoImagenPorContenido,
   tipoImagenPorExtension,
 } from '../utils/archivos.js';
 import type { ImagenRecibida } from './imagenes-catalogo.service.js';
 import { mapearPublicacionGaleria, mapearPublicacionPublica } from './mapeos.js';
+import { almacenamiento } from './almacenamiento.service.js';
 
 // Columna de la BD que guarda cada imagen de la publicación.
 const COLUMNA_IMAGEN = {
@@ -44,10 +42,7 @@ async function obtenerEntidad(id: number): Promise<PublicacionGaleria> {
 }
 
 async function borrarArchivo(nombre: string | null): Promise<void> {
-  const ruta = nombre ? resolverRutaConfinada(CARPETA_IMAGENES_GALERIA, nombre) : null;
-  if (ruta) {
-    await rm(ruta, { force: true });
-  }
+  await almacenamiento.eliminar(CARPETA_IMAGENES_GALERIA, nombre);
 }
 
 export async function listarPublicaciones() {
@@ -176,9 +171,7 @@ export async function guardarImagen(id: number, campo: CampoImagenGaleria, archi
       'El contenido del archivo no corresponde a una imagen JPG, PNG o WEBP válida o no coincide con su extensión',
     );
   }
-  await mkdir(CARPETA_IMAGENES_GALERIA, { recursive: true });
-  const nombre = generarNombreImagen(`galeria-${publicacion.id}-${campo}`, tipoReal);
-  await writeFile(join(CARPETA_IMAGENES_GALERIA, nombre), archivo.buffer, { flag: 'wx' });
+  const nombre = await almacenamiento.guardar(CARPETA_IMAGENES_GALERIA, generarNombreImagen(`galeria-${publicacion.id}-${campo}`, tipoReal), archivo.buffer);
 
   const columna = COLUMNA_IMAGEN[campo];
   const actualizada = await prisma.publicacionGaleria.update({ where: { id }, data: { [columna]: nombre } });

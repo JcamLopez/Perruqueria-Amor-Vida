@@ -8,6 +8,7 @@ import type {
 } from '../schemas/mascotas.schema.js';
 import * as consentimientosService from '../services/consentimientos.service.js';
 import * as mascotasService from '../services/mascotas.service.js';
+import { enviarArchivoPrivado } from '../utils/entrega.js';
 
 export async function listar(req: Request, res: Response): Promise<void> {
   // validate.middleware reemplaza req.query por la consulta ya validada y transformada.
@@ -52,5 +53,5 @@ export async function descargarConsentimiento(req: Request, res: Response): Prom
   res.setHeader('Content-Type', archivo.mime);
   res.setHeader('Content-Disposition', `${disposicion}; filename="${archivo.nombreDescarga}"`);
   res.setHeader('Cache-Control', 'private, no-store');
-  res.sendFile(archivo.rutaAbsoluta, { cacheControl: false, lastModified: false, etag: false });
+  enviarArchivoPrivado(res, archivo);
 }

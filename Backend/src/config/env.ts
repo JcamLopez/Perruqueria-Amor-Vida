@@ -12,7 +12,15 @@ if (process.env.NODE_ENV !== 'test' && existsSync(archivoEntorno)) {
   process.loadEnvFile(archivoEntorno);
 }
 
-const esquemaEntorno = z.object({
+const opcional = z
+  .string()
+  .trim()
+  .transform((valor) => valor || undefined)
+  .optional();
+
+const CLAVES_CLOUDINARY = ['CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET'] as const;
+
+export const esquemaEntorno = z.object({
   NODE_ENV: z
     .enum(['development', 'test', 'production'], {
       error: 'NODE_ENV debe ser development, test o production',
@@ -41,6 +49,16 @@ const esquemaEntorno = z.object({
     .min(1, { error: 'UPLOADS_DIR no puede estar vacía' })
     .transform((ruta) => resolve(raizBackend, ruta))
     .default(resolve(raizBackend, 'uploads')),
+  // Almacenamiento en la nube (opcional). Sin ellas, los archivos se guardan en UPLOADS_DIR.
+  CLOUDINARY_CLOUD_NAME: opcional,
+  CLOUDINARY_API_KEY: opcional,
+  CLOUDINARY_API_SECRET: opcional,
+}).superRefine((valores, contexto) => {
+  const faltantes = CLAVES_CLOUDINARY.filter((clave) => !valores[clave]);
+  if (faltantes.length === 0 || faltantes.length === CLAVES_CLOUDINARY.length) return;
+  for (const clave of faltantes) {
+    contexto.addIssue({ code: 'custom', path: [clave], message: 'Define las tres variables de Cloudinary o ninguna' });
+  }
 });
 
 const resultado = esquemaEntorno.safeParse(process.env);

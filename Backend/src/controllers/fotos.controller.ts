@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import * as fotosService from '../services/fotos.service.js';
+import { enviarArchivoPrivado } from '../utils/entrega.js';
 
 // Entrega una foto privada: nunca la guardan cachés compartidas y el navegador no adivina el tipo.
 function enviarFoto(res: Response, archivo: fotosService.ArchivoFoto): void {
@@ -7,7 +8,7 @@ function enviarFoto(res: Response, archivo: fotosService.ArchivoFoto): void {
   res.setHeader('Content-Disposition', 'inline');
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.sendFile(archivo.rutaAbsoluta, { cacheControl: false, lastModified: false, etag: false });
+  enviarArchivoPrivado(res, archivo);
 }
 
 export async function verFotoMascota(req: Request, res: Response): Promise<void> {
