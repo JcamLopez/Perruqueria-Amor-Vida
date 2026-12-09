@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { EstadoConsulta } from '../components/EstadoConsulta';
+import { CarruselNoticiasSuperior } from '../features/publico/CarruselNoticiasSuperior';
 import { FranjaAdopcion } from '../features/publico/FranjaAdopcion';
 import { FranjaNoticias } from '../features/publico/FranjaNoticias';
 import { GanadoresPublicos } from '../features/publico/GanadoresPublicos';
@@ -60,7 +61,7 @@ export function InicioPublicoPage() {
   const numeroWhatsapp = negocio?.whatsapp ?? null;
   const whatsapp = numeroWhatsapp ? enlaceWhatsapp(numeroWhatsapp, MENSAJE_AGENDAR) : null;
   const enAdopcion = useAdopcionPublica().data?.length ?? 0;
-  const noticias = useNoticiasPublicas(1, 3).data?.datos ?? [];
+  const noticias = useNoticiasPublicas(1, 5).data?.datos ?? [];
   const enlaces = enlacesDisponibles(catalogo, enAdopcion);
   const hayAgenda = (catalogo?.servicios.length ?? 0) + (catalogo?.paquetes.length ?? 0) > 0;
 
@@ -86,6 +87,8 @@ export function InicioPublicoPage() {
       />
 
       <main id="inicio" className="scroll-mt-16">
+        <CarruselNoticiasSuperior noticias={noticias} />
+
         <PortadaPublica
           nombre={nombre}
           ciudad={negocio?.ciudad ?? null}
@@ -122,7 +125,7 @@ export function InicioPublicoPage() {
             <ServiciosPublicos servicios={catalogo.servicios} />
             <CatalogoProductos catalogo={catalogo} whatsapp={numeroWhatsapp} />
             <FranjaAdopcion cantidad={enAdopcion} />
-            <FranjaNoticias noticias={noticias} rosado={enAdopcion === 0} />
+            <FranjaNoticias noticias={noticias.slice(0, 3)} rosado={enAdopcion === 0} />
             <ContactoPublico negocio={catalogo.negocio} whatsapp={whatsapp} />
           </>
         )}
